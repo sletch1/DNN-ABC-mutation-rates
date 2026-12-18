@@ -19,6 +19,13 @@ in Markov Branching Processes}
 \date{}
 
 \input{tables/revision_numbers.tex}
+\input{tables/tab_budget_4d_meta.tex}
+\usepackage{xcolor}
+\usepackage[authoryear,round]{natbib}
+\usepackage{subcaption}
+\definecolor{newgreen}{rgb}{0,0.5,0}
+\newcommand{\gr}[1]{\textcolor{newgreen}{#1}}
+\newcommand{\dbar}{\ensuremath{\bar d}}
 \setlength{\emergencystretch}{3em}
 \begin{document}
 \maketitle
@@ -26,16 +33,14 @@ in Markov Branching Processes}
 \noindent \textbf{Journal:} Statistics and Computing (submitted).
 \textbf{Corresponding author:} Sachin Letchumanan, Department of Statistics, Virginia Tech, Blacksburg, VA 24061, USA (sachin.letchumanan\allowbreak @gmail.com).
 
-\noindent This document contains the full architecture-, activation- and capacity-search tables for Study I
-(Section S1) and, for Study II, the full architecture search (S2), the GPS-ABC runs (S3), the check of our
-data generator against the training sets released by the original authors (S4) and the calibration rank
-histograms (S5). Each table below corresponds to a numbered claim in the main text; the surrounding prose
-there states the headline conclusion and is not repeated here except as needed to make each table self-contained.
+{\color{newgreen}
+This document collects technical details and additional results for both simulation studies.
+\par}
 
 \section{Study I: the full activation, normalization and capacity search}
 \label{ssec:s1-1d-arch}
 
-The deployed one-dimensional surrogate (Section~4.1 of the main text) is a
+The deployed one-dimensional surrogate (\gr{Simulation study I of the main text}) is a
 shallow funnel multilayer perceptron, input $\theta=\log_{10}p$, two
 GELU-activated dense layers at width $32$--$16$ ($626$ parameters). That
 choice is the outcome of the two-stage search reported in full here:
@@ -146,7 +151,7 @@ $\log_{10}$ units. Selection: best mean validation loss, then the cheapest model
 
 GPS-ABC is the original authors' MATLAB implementation (\texttt{ABC\_mu2a.m}, with their \texttt{mleHomGP} Gaussian-process code),
 unmodified, on our observed data sets, with the settings of Table~\ref{stab:gps}. The only change is a memory-safe replacement of
-one line of the simulator, described in the main text (Study II, ``The inference methods''): the original draws the second-stage
+one line of the simulator, \gr{as follows}: the original draws the second-stage
 cell count by summing \texttt{geornd} over a vector of about $e^{\tau}$ entries, which exhausts memory at the upper end of the
 $\tau$ box; a negative-binomial draw has the same distribution. The initial design is built once and shared by all replicates,
 as in the authors' protocol. Chains are saved every $250$ iterations by a copy of their sampler that differs only by that checkpoint (\texttt{patched/ABC\_mu2a.m}), so a run can be analyzed at the length it has reached.
@@ -171,7 +176,7 @@ Priors & $\mathrm{TN}(\log_{10}\hat p_{\mathrm{MOM}},20)$, $\mathrm{TN}(\log_{10
 \section{Study II: the data generator against the original authors' release}
 \label{ssec:s4-validate}
 
-The test of the main text (Section 3.3), in full. At each design point of the training sets released with the original
+At each design point of the training sets released with the original
 code, we draw $400$ values from our simulator; the randomized probability-integral transform of each stored value is uniform
 if the generators agree. ``Smallest bin $p$'' is the smallest Kolmogorov--Smirnov $p$-value over quarters of each parameter's range
 ($16$ bins for the four-parameter set, $4$ for each constant-rate set); at $1{,}500$ draws per point the smallest four-parameter bin
@@ -185,69 +190,142 @@ $p$-value rises from $0.005$ to $0.08$.
 \input{tables/tab_validation}
 \end{table}
 
-\section{Study II: calibration rank histograms}
-\label{ssec:s5-sbc}
+\section{\gr{Study II: settings and data generation}}
 
-Ranks of the true parameter among thinned posterior draws, over $500$ truths drawn from the prior. A calibrated posterior gives
-a flat histogram.
-
-\begin{figure}[h]
+\begin{table}[H]
 \centering
-\includegraphics[width=0.95\linewidth]{4D/figures/fig_sbc_4d.pdf}
-\caption{Simulation-based calibration rank histograms for DNN-ABC (top), DNN-ABC-$\rho$ (middle) and NPE (bottom), on the data sets with $\bar d>0$; dashed line is the uniform level.}
-\label{sfig:sbc}
+\caption{Study II settings. Everything in the first block is the original study's
+(and the released code); the second block is what differs because
+the surrogate is a neural network.}
+\label{tab:settings}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{ll}
+\toprule
+\multicolumn{2}{l}{\textit{Shared with \citet{lu2023}}} \\
+Simulator & fast two-stage simulator (their Algorithm~4 extended as in their code), $Z_0=1$, $a=1$ \\
+Plating time, cultures & $t_p=20$, $J=100$ cultures per dataset \\
+Statistic & $\sqrt[4]{X_j/Z_j}$ per culture; features $\bar d$ (mean) and $s$ (standard deviation) over the $J$ cultures \\
+Parameter box & $\log_{10}p_{1},\log_{10}p_{2}\in[-11,-7]$, $\tau\in[0.1,19.9]$, $\log_{10}\delta\in[\log_{10}0.5,\log_{10}2]$ \\
+Priors & $\mathrm{TN}(\log_{10}\hat p_{\mathrm{MOM}},20)$ on $\log_{10}p_1,\log_{10}p_2$; $\mathrm{TN}(10,20)$ on $\tau$; $\mathrm{TN}(0,20)$ on $\log_{10}\delta$ \\
+Sampler & random-walk Metropolis--Hastings, truncated-normal proposals, 20{,}000 draws, 5{,}000 burn-in \\
+Truths & $p_1=10^{-9}$, $\tau=14$, $\delta=0.8$; case~1: $p_2=10^{-8}$, case~2: $p_2=5\times10^{-8}$ \\
+Initial design & Latin hypercube over the box \\
+\midrule
+\multicolumn{2}{l}{\textit{Different, by design}} \\
+Design size & $10{,}000$ design points $\times$ $5$ replicates $\times$ $100$ cultures (GPS-ABC: $1{,}500$ points $\times$ $5$ single cultures) \\
+Surrogate & zero-aware neural network, trained once; no refinement step \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+{\color{newgreen}
+The data generator reproduces the fraction of cultures with no mutants, the mean statistic and the replicate standard deviation of the training set released with the original code. The fast simulator is used as published. Its parameter $p$ is not the per-division mutation probability of the exact cell-by-cell simulator: it produces fewer mutants at the same $p$, which affects the interpretation of the estimates but no comparison between methods.
+
+\section{Study II: surrogate architecture}
+We compared twelve architectures with five seeds each and selected on validation loss only. The selected network is a residual network with three layers of width $128$ (Table~\ref{stab:archmain}). Nine of the twelve reach the replicate-noise floor, so the results do not depend strongly on this choice.
+\par}
+
+\begin{table}[H]\centering
+\caption{\gr{Accuracy, coverage and latency of the candidate surrogates and of the GP baseline}}\label{stab:archmain}
+\resizebox{\linewidth}{!}{\input{tables/tab_arch_4d}}\end{table}
+
+\section{\gr{Study II: full-length GPS-ABC chains}}
+
+{\color{newgreen}
+One GPS-ABC chain of $20{,}000$ iterations was run on the first data set of each case. Table~\ref{stab:gpsfull} gives these results; DNN-ABC values are in the importance-resampling summaries of the main text.
+\par}
+
+\begin{table}[H]\centering\small
+\caption{\gr{Posterior median (and $95\%$ interval length) on the first data set of each case}}\label{stab:gpsfull}
+{\color{newgreen}\begin{tabular}{llrcc}
+\toprule
+Case & Parameter & Truth & GPS-ABC & DNN-ABC \\
+\midrule
+1 & $\log_{10}p_1$ & $-$9.00 & $-$8.93 (3.73) & $-$9.12 (3.79) \\
+ & $\log_{10}p_2$ & $-$8.00 & $-$8.00 (1.69) & $-$7.92 (0.39) \\
+ & $\tau$ & 14.00 & 10.56 (18.62) & 10.79 (18.63) \\
+ & $\log_{10}\delta$ & $-$0.10 & $-$0.12 (0.49) & $-$0.19 (0.39) \\
+2 & $\log_{10}p_1$ & $-$9.00 & $-$9.05 (3.83) & $-$8.98 (3.81) \\
+ & $\log_{10}p_2$ & $-$7.30 & $-$7.27 (0.65) & $-$7.23 (0.40) \\
+ & $\tau$ & 14.00 & 10.38 (18.25) & 10.85 (18.27) \\
+ & $\log_{10}\delta$ & $-$0.10 & $-$0.11 (0.44) & $-$0.15 (0.47) \\
+\bottomrule
+\end{tabular}}\end{table}
+
+\section{\gr{Study I: additional results}}
+
+\begin{table}[H]\centering
+\caption{Study I: mean length of the 95\% credible interval for $\hat p$}
+\begin{tabular}{rrrrr}
+\toprule
+$p$ & $J$ & ABC-MCMC & GPS-ABC & DNN-ABC \\
+\midrule
+\input{tables/tab1d_ci}
+\end{tabular}\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.48\textwidth}
+\includegraphics[width=\linewidth]{1D/results/figures/surrogate_fit.pdf}
+\caption{Calibrated 95\% predictive band}
+\end{subfigure}\hfill
+\begin{subfigure}{0.48\textwidth}
+\includegraphics[width=\linewidth]{1D/results/figures/fig_uncertainty.pdf}
+\caption{Input-dependent uncertainty vs.\ the GP}
+\end{subfigure}
+\caption{One-dimensional surrogate: calibrated 95\% predictive band (left) and input-dependent predictive standard deviation against the Gaussian process's flat one (right)}
+\label{fig:calib1D}
 \end{figure}
 
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{1D/results/figures/fig_posterior.pdf}
+\caption{Study I: ABC-MCMC, GPS-ABC and DNN-ABC posteriors for $\theta$ on a single representative data set}
+\label{fig:posterior1D}
+\end{figure}
 
-\section{Study II: diagnosing the overconfidence of the Markov chain}
-Coverage of the $95\%$ interval for each parameter, by $500$ simulated data sets scored by simulation-based calibration. ``Chain'' is the adaptive Metropolis sampler of the main text;
-``exact'' is importance sampling of the same surrogate posterior (the diagnosis subsection of the main text).
-\begin{table}[H]\centering\small
-\caption{Repairs of the overconfidence, scored on the same $500$ data sets (nominal $0.95$; the standard error is $0.010$). The chain is run again on the same $500$ prior draws as the main text's calibration table, so its original-chain coverage of $0.910$ for $\log_{10}p_2$ differs from that run's $0.902$ (and $0.885$ on the data sets with $\bar d>0$) by Monte Carlo noise.}\label{tab:repairs}
-\begin{tabular}{lcccc}
-\hline Sampler / repair & $\log_{10}p_1$ & $\log_{10}p_2$ & $\tau$ & $\log_{10}\delta$ \\ \hline
-Chain (original) & \pbaseAllLogPOneCovNineFive & \pbaseAllLogPTwoCovNineFive & \pbaseAllTauCovNineFive & \pbaseAllLogDeltaCovNineFive \\
-Chain, five times longer & \pblAllLogPOneCovNineFive & \pblAllLogPTwoCovNineFive & \pblAllTauCovNineFive & \pblAllLogDeltaCovNineFive \\
-Student-$t$ predictive & \pstAllLogPOneCovNineFive & \pstAllLogPTwoCovNineFive & \pstAllTauCovNineFive & \pstAllLogDeltaCovNineFive \\
-Kernel width $\epsilon=0.02$ & \pepstAllLogPOneCovNineFive & \pepstAllLogPTwoCovNineFive & \pepstAllTauCovNineFive & \pepstAllLogDeltaCovNineFive \\
-Kernel width $\epsilon=0.05$ & \pepsfAllLogPOneCovNineFive & \pepsfAllLogPTwoCovNineFive & \pepsfAllTauCovNineFive & \pepsfAllLogDeltaCovNineFive \\
-Kernel width $\epsilon=0.1$ & \pepsAllLogPOneCovNineFive & \pepsAllLogPTwoCovNineFive & \pepsAllTauCovNineFive & \pepsAllLogDeltaCovNineFive \\
-Rank recalibration (cross-fitted) & \prcLogPOneCovAfterCrossFitted & \prcLogPTwoCovAfterCrossFitted & \prcTauCovAfterCrossFitted & \prcLogDeltaCovAfterCrossFitted \\
-Exact sampling (importance) & \pissimLogPOneCovNineFiveAll & \pissimLogPTwoCovNineFiveAll & \pissimTauCovNineFiveAll & \pissimLogDeltaCovNineFiveAll \\ \hline
-\end{tabular}\end{table}
+\section{\gr{Comparison with neural posterior estimation at different training sizes}}
 
-\section{Study II: richer summaries for NPE}
-\begin{table}[H]\centering\small
-\caption{NPE contraction on $(\bar d,s)$ and on $(\bar d,s)$ plus six extra culture-count statistics (mean of $\psevenSeeds$ training seeds).}
-\begin{tabular}{lcccc}
-\hline Summaries & $\log_{10}p_1$ & $\log_{10}p_2$ & $\tau$ & $\log_{10}\delta$ \\ \hline
-$(\bar d,s)$ & \psevenBaseLogPOneContraction & \psevenBaseLogPTwoContraction & \psevenBaseTauContraction & \psevenBaseLogDeltaContraction \\
-with extras & \psevenExtrasLogPOneContraction & \psevenExtrasLogPTwoContraction & \psevenExtrasTauContraction & \psevenExtrasLogDeltaContraction \\ \hline
-\end{tabular}\end{table}
+{\color{newgreen}
+DNN-ABC (with importance resampling) and a neural posterior estimator with a zero indicator (NPE-Z, a neural spline flow) were trained on the same simulator runs, using the first $n$ design points, and scored on the same held-out data sets over $\pbudgetSeeds$ training seeds and $\pbudgetK$ data sets (Table~\ref{stab:budget}).
+\par}
 
-\section{Ricker benchmark: calibration results}
 \begin{table}[H]\centering\small
-\caption{Coverage of the $95\%$ interval and rank-uniformity $p$-value, $\rickK$ held-out prior draws of the stochastic Ricker map.}
-\begin{tabular}{lcccccc}
-\hline Method & \multicolumn{2}{c}{$\log r$} & \multicolumn{2}{c}{$\sigma$} & \multicolumn{2}{c}{$\varphi$} \\ & cov. & $p$ & cov. & $p$ & cov. & $p$ \\ \hline
-DNN-ABC & \rickDnnAllLogRCovNineFive & \rickDnnAllLogRChiTwoP & \rickDnnAllSigmaCovNineFive & \rickDnnAllSigmaChiTwoP & \rickDnnAllPhiCovNineFive & \rickDnnAllPhiChiTwoP \\
-Synthetic likelihood & \rickSlAllLogRCovNineFive & \rickSlAllLogRChiTwoP & \rickSlAllSigmaCovNineFive & \rickSlAllSigmaChiTwoP & \rickSlAllPhiCovNineFive & \rickSlAllPhiChiTwoP \\
-NPE-Z & \ricknNpeZAllLogRCovNineFive & \ricknNpeZAllLogRChiTwoP & \ricknNpeZAllSigmaCovNineFive & \ricknNpeZAllSigmaChiTwoP & \ricknNpeZAllPhiCovNineFive & \ricknNpeZAllPhiChiTwoP \\ \hline
-\end{tabular}\end{table}
+\caption{\gr{Coverage of the $95\%$ interval and posterior contraction by number of design points; an asterisk marks a coverage more than two standard errors from $0.95$}}\label{stab:budget}
+\resizebox{\linewidth}{!}{\input{tables/tab_budget_4d}}\end{table}
 
-\section{Amortized posterior estimators compared}
-\begin{table}[H]\centering\small
-\caption{Candidate amortized estimators trained on the same rows and design-point split and scored on $\pnpecNsfNDesigns$ held-out designs, means over $\pnpecNsfNSeeds$ training seeds: mean $\log q(\theta\mid x)$ renormalized to the prior box (seed standard deviation in brackets), mean coverage of the $95\%$ interval over the four parameters (nominal $0.95$), smallest rank-uniformity $p$-value, posterior contraction of $\log_{10}p_2$ and $\log_{10}\delta$, and seconds to draw $500$ samples for one data set. NSF: neural spline flow; MAF: masked autoregressive flow; MDN: mixture-density network; FMPE: flow matching; NPSE: score-based; BF: BayesFlow coupling flow.}\label{tab:npecand}
-\begin{tabular}{lrrrrrr}
-\hline Estimator & $\log q$ (s.d.) & Cov. & Min $p$ & Contr.\ $p_2$ & Contr.\ $\delta$ & s per 500 \\ \hline
-NSF (used) & \pnpecNsfHeldoutLogq{} (\pnpecNsfHeldoutLogqSd) & \pnpecNsfMeanCovNineFive & \pnpecNsfMinChiTwoP & \pnpecNsfContractionLogPTwo & \pnpecNsfContractionLogDelta & \pnpecNsfSampleSFiveZeroZeroDraws \\
-MAF & \pnpecMafHeldoutLogq{} (\pnpecMafHeldoutLogqSd) & \pnpecMafMeanCovNineFive & \pnpecMafMinChiTwoP & \pnpecMafContractionLogPTwo & \pnpecMafContractionLogDelta & \pnpecMafSampleSFiveZeroZeroDraws \\
-MDN & \pnpecMdnHeldoutLogq{} (\pnpecMdnHeldoutLogqSd) & \pnpecMdnMeanCovNineFive & \pnpecMdnMinChiTwoP & \pnpecMdnContractionLogPTwo & \pnpecMdnContractionLogDelta & \pnpecMdnSampleSFiveZeroZeroDraws \\
-BF affine & \pnpecBfAffineHeldoutLogq{} (\pnpecBfAffineHeldoutLogqSd) & \pnpecBfAffineMeanCovNineFive & \pnpecBfAffineMinChiTwoP & \pnpecBfAffineContractionLogPTwo & \pnpecBfAffineContractionLogDelta & \pnpecBfAffineSampleSFiveZeroZeroDraws \\
-FMPE & \pnpecFmpeHeldoutLogq{} (\pnpecFmpeHeldoutLogqSd) & \pnpecFmpeMeanCovNineFive & \pnpecFmpeMinChiTwoP & \pnpecFmpeContractionLogPTwo & \pnpecFmpeContractionLogDelta & \pnpecFmpeSampleSFiveZeroZeroDraws \\
-BF spline & \pnpecBfSplineHeldoutLogq{} (\pnpecBfSplineHeldoutLogqSd) & \pnpecBfSplineMeanCovNineFive & \pnpecBfSplineMinChiTwoP & \pnpecBfSplineContractionLogPTwo & \pnpecBfSplineContractionLogDelta & \pnpecBfSplineSampleSFiveZeroZeroDraws \\
-NPSE & \pnpecNpseHeldoutLogq{} (\pnpecNpseHeldoutLogqSd) & \pnpecNpseMeanCovNineFive & \pnpecNpseMinChiTwoP & \pnpecNpseContractionLogPTwo & \pnpecNpseContractionLogDelta & \pnpecNpseSampleSFiveZeroZeroDraws \\
-\hline
-\end{tabular}\end{table}
+\section{\gr{Reproducing the results}}
+
+\noindent\textbf{Code and data.} All code, data, trained weights and the exact configuration for every table and figure are in
+the public repository \url{https://github.com/sletch1/DNN-ABC-mutation-rates}. The one-dimensional and two-stage training
+sets are committed as plain-text CSV files with self-documenting headers; the two-stage set is regenerated in about a minute by
+\texttt{4D/datagen/gen\_training.py}, and its observed data sets by \texttt{4D/datagen/gen\_observed.py}. Every random stream is
+seeded, and the output of the data generator does not depend on the number of cores. The original authors' released MATLAB code
+is not redistributed here and must be obtained from them (place it in \texttt{Original\_Paper\_Code/}); our wrapper scripts are in \texttt{4D/gps\_abc/}, the two changes we make to their code (one replaced function and a checkpointing copy of their sampler) are described in the supplement (Section~S3), and the places where the published paper and the released code
+disagree, with the side we took, are listed in \texttt{paper\_code\_discrepancy.md}.
+
+\noindent\textbf{Environment.} All code is Python (\texttt{numpy}, \texttt{pandas}, \texttt{scipy}, \texttt{matplotlib},
+\texttt{scikit-learn} for the GP baseline, \texttt{torch} for the surrogates, \texttt{sbi} for NPE and \texttt{bayesflow} for two of the seven NPE candidates; minimum versions in
+\texttt{requirements.txt}, and BayesFlow needs Python 3.12 or 3.13) except the GPS-ABC baseline, which is the authors' MATLAB (R2022b with the Statistics and Parallel
+Computing toolboxes). No GPU is required. The heavy steps were run on multi-core servers. In our runs the architecture search took $44$ minutes on $16$ cores, NPE training $5.6$ hours, one DNN-ABC chain about $40$ seconds of processor time and each $20{,}000$-iteration GPS-ABC chain \gtrCaseTwoHours{} to \gtrCaseOneHours{} hours.
+
+\noindent\textbf{Running it.} After \texttt{pip install -r requirements.txt}, the command \texttt{make paper} in the repository root runs every experiment of Studies~I and II and of the Ricker benchmark, skipping steps whose output already exists so that an interrupted run resumes, and then regenerates every number, table and figure and compiles the manuscript and its Online Resource; \texttt{make paper SMOKE=1} runs the same pipeline at toy size, in minutes, to test it. A complete run from empty result folders takes days on a multi-core machine. The steps can also be run one by one. Study I has a single entry point, \texttt{1D/run\_all.py}. Study II is a short sequence of
+scripts documented in \texttt{4D/HOW\_TO\_RUN.md}: data generation, the architecture search and final fit (\texttt{model/arch\_search.py}, \texttt{model/select\_and\_report.py}), DNN-ABC,
+NPE and calibration (\texttt{server/run\_study2.sh}), the matched-budget and correlated-feature variants
+(\texttt{server/run\_matched.sh}, \texttt{server/run\_corr.sh}), GPS-ABC (\texttt{server/run\_gps\_4d.sh}, which needs MATLAB and is not part of \texttt{make paper}) and the analysis
+(\texttt{analysis/study2\_analysis.py}, which writes every table and figure that the manuscript includes).
+All Study II tables are generated as \LaTeX{} fragments by \texttt{analysis/make\_tables\_tex.py}, so no number in them is copied by hand; numbers in the running text come either from generated macros (\texttt{tables/revision\_numbers.tex}) or were typed and then checked against the result files.
+
+{\color{newgreen}
+The importance-resampling results, the figure of pairwise densities and the Study II summaries are produced by \texttt{4D/inference/is\_obs.py} and \texttt{4D/analysis/make\_main\_tables.py}.
+\par}
+
+\noindent\textbf{Validation scripts.} \texttt{4D/tests/validate\_vs\_published.py} tests the data generator against the original
+authors' released training data (it needs those files, which are not redistributed);
+\texttt{4D/tests/test\_sim.py} checks the simulators against each other and the design for completeness.
+
+\bibliographystyle{plainnat}
+\bibliography{manuscript}
 
 \end{document}

@@ -9,7 +9,8 @@
 %                package (breakurl is incompatible with pdflatex; xurl below
 %                supplies the same URL-breaking behavior under pdflatex).
 % ---------------------------------------------------------------------------
-\documentclass[sn-basic,iicol,pdflatex]{sn-jnl}
+\documentclass[sn-basic,pdflatex]{sn-jnl}
+%\documentclass[sn-basic,iicol,pdflatex]{sn-jnl}
 
 % ---------------------------------------------------------------------------
 % Packages
@@ -49,8 +50,15 @@
 \usepackage{setspace}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
+\usepackage{bbm}
 
 \hypersetup{colorlinks=true, linkcolor=black, citecolor=black, urlcolor=blue}
+\newcommand{\rev}[1]{\textcolor{blue}{\textnormal{#1}}}
+\newcommand{\wu}[1]{\textcolor{magenta}{\textnormal{#1}}}
+%\newcommand{\jsmb}[1]{\textcolor{green}{\textsf{#1}}}
+\newcommand{\cmt}[1]{\textcolor{red}{\textsf{#1}}}
+\definecolor{newgreen}{rgb}{0,0.5,0}   % edits after the 12/17 review meeting
+\newcommand{\gr}[1]{\textcolor{newgreen}{#1}}
 
 \newcommand{\dbar}{\ensuremath{\bar d}}
 \input{tables/revision_numbers.tex}
@@ -61,17 +69,20 @@
 \makeatletter\def\abstractfont{\reset@font\fontsize{9bp}{11bp}\selectfont\leftskip=0pt\rightskip=0pt\parfillskip=0pt plus 1fil}\makeatother
 \renewcommand{\orcid}[1]{\href{#1}{\,\textsuperscript{\textsc{orcid}}}}   % text link: the class logo needs an EPS conversion (shell escape) that the journal system may not run
 
-\title[Deep Neural Network Surrogates for ABC in Markov Branching Processes]{\begin{tabular}[t]{@{}c@{}}\textbf{Deep Neural Network Surrogates for Approximate}\\\textbf{Bayesian Computation:}\\\textbf{A Simulation Study for Mutation-Rate Estimation}\\\textbf{in Markov Branching Processes}\end{tabular}}
+\title[Deep Neural Network Surrogates for ABC in Markov Branching Processes]{%\begin{tabular}[t]{@{}c@{}}\textbf{Deep Neural Network Surrogates for Approximate}\\\textbf{Bayesian Computation:}\\\textbf{A Simulation Study for Mutation-Rate Estimation}\\\textbf{in Markov Branching Processes}\\
+%\end{tabular}
+\rev{Scalable Likelihood-Free Bayesian Inference for Mutation Rates in Markov Branching Processes}
+}
 
 \author*[1]{\fnm{Sachin} \sur{Letchumanan}\orcid{https://orcid.org/0009-0002-2216-4252}}\email{sachin.letchumanan@gmail.com}
 \author[1]{\fnm{Hongxiao} \sur{Zhu}}\email{hongxiao@vt.edu}
 \author[1]{\fnm{Xiaowei} \sur{Wu}}\email{xwwu@vt.edu}
 \affil*[1]{\orgdiv{Department of Statistics}, \orgname{Virginia Tech}, \orgaddress{\city{Blacksburg}, \state{VA}, \postcode{24061}, \country{USA}}}
 
-\abstract{\unboldmath Approximate Bayesian computation (ABC) enables likelihood-free inference, but slow simulators, such as branching-process mutation-rate models, defeat it. We build on Lu, Zhu and Wu (2023), whose GPS-ABC (Gaussian-process-surrogate ABC) is an ABC Markov chain Monte Carlo (MCMC) sampler with a Gaussian-process (GP) surrogate. The GP's cubic fitting cost limits the output it can use: we found that one $20{,}000$-iteration chain took \gtrCaseTwoHours{} to \gtrCaseOneHours{} hours. No one has tested a neural substitute or checked whether such samplers are calibrated. We do both with DNN-ABC (deep-neural-network ABC), the same sampler with a zero-aware neural surrogate and a conformally calibrated regression. On the same four-parameter data sets, DNN-ABC takes about $40$ seconds per data set where GPS-ABC takes \gtrCaseTwoHours{} to \gtrCaseOneHours{} hours per chain, and it estimates the second mutation probability comparably, with shorter intervals. The surrogate must be zero-aware because the summary statistic is exactly zero for 30\% of data sets (no mutants at all); a hurdle network fits it at the noise floor, where a GP on the original $1{,}500$ points is $1.45$ times above it. In one dimension DNN-ABC matches exact ABC-MCMC at \soneSpeedupMin{} to \soneSpeedupMax{} times lower cost. Simulation-based calibration exposes a flaw in the sampler itself: the random-walk Metropolis--Hastings chain that GPS-ABC and DNN-ABC share is overconfident, its nominal $95\%$ intervals for the second mutation probability covering the truth $88.5\%$ of the time. The surrogate is not the cause, because sampling the same surrogate posterior exactly, by importance resampling, is calibrated for all four parameters, as are Hamiltonian and importance-corrected sampling; we therefore replace the chain with exact sampling. A neural posterior estimator (NPE) is the better default for calibrated inference, on the zero-inflated Ricker map as well. The exception is a small simulation budget, the setting that motivates a surrogate: trained on the same 500 to 1,500 simulator runs, NPE covers $0.92$ to $0.94$ where $0.95$ is nominal, while the exactly sampled surrogate covers $0.94$ to $0.96$, so the surrogate is the more trustworthy choice when simulations are scarce. The summary identifies only two of the four parameters.}
+\abstract{\rev{Estimating microbial mutation rates in complex cell cultures remains a challenging task in evolutionary biology due to the intractability of the likelihood function. Although approximate Bayesian computation (ABC) provides a flexible framework for likelihood-free inference, conventional ABC methods require repeated simulations from computationally expensive stochastic models. }\gr{Gaussian process (GP) surrogates alleviate this burden, but their training becomes increasingly expensive as the number of parameters grows, and posterior sampling by Markov chain Monte Carlo (MCMC) remains slow.} \rev{In this paper, we propose a scalable likelihood-free Bayesian inference framework for estimating mutation rates in Markov branching processes. }\gr{First, we develop deep neural network (DNN) surrogates as a scalable alternative to GP surrogates. Second, we replace MCMC by importance resampling of the surrogate posterior, which needs no iterative chain. In a four-parameter model with time-varying mutation rates, the surrogate is trained once in about ten minutes, after which each data set is analyzed in under one second, compared with several hours for GP-based ABC. The estimates of the post-transition mutation rate are as accurate as those of GP-based ABC, with shorter credible intervals that retain nominal coverage.}}
 
 \keywords{approximate Bayesian computation; likelihood-free
-inference; surrogate modeling; simulation-based calibration; heteroscedastic
+inference; surrogate modeling; \gr{importance resampling}; heteroscedastic
 regression; Markov branching process}
 
 \maketitle
@@ -81,173 +92,71 @@ regression; Markov branching process}
 \section{Introduction}
 \label{sec:intro}
 % =============================================================================
+\rev{In many scientific applications, complex stochastic models are developed to characterize the underlying data-generating mechanisms, yet statistical inference under these models remains challenging due to the analytical intractability or prohibitive computational cost of evaluating the likelihood function. When forward simulation from the underlying model is feasible, likelihood-free inference provides an attractive alternative to conventional likelihood-based approaches. In particular, approximate Bayesian computation (ABC) has emerged as a powerful framework for Bayesian inference by approximating the posterior distribution through comparisons between simulated and observed data \citep{marjoram2003,marin2012,sunnaker2013}. Despite its flexibility and broad applicability, ABC faces several major challenges, including the construction of informative summary statistics, the trade-off between approximation accuracy and sampling efficiency, and the curse of dimensionality. A particularly critical challenge arises when the underlying simulator is computationally expensive, as conventional ABC algorithms require repeated forward simulations to explore the parameter space and approximate the posterior distribution. This computational burden becomes increasingly severe as model complexity and parameter dimensionality increase, substantially limiting the practical utility of ABC for complex inferential problems. Developing scalable likelihood-free inference approaches while maintaining reliable posterior approximation therefore remains an important methodological problem.}
 
-Approximate Bayesian computation (ABC) makes Bayesian inference possible for
-stochastic models whose likelihood is intractable but which can be simulated
-forward \citep{beaumont2002,marjoram2003,marin2012,sunnaker2013}. The basic ABC-MCMC sampler
-\citep{marjoram2003} accepts a proposed parameter $\theta'$ in proportion to how
-closely a simulated summary statistic matches the observed one. Every iteration
-costs at least one forward simulation, so when the simulator is expensive the
-per-iteration cost dominates the analysis and can put a full posterior
-exploration out of reach.
+\rev{A motivating example of this challenge is the estimation of microbial mutation rates, a fundamental problem in evolutionary biology with important implications for understanding microbial evolution and the emergence of drug resistance. Classical mutation rate estimators developed within the framework of Luria–Delbr\"uck fluctuation analysis rely heavily on restrictive assumptions regarding cell growth and mutation dynamics, such as constant mutation rates, constant growth rates, and the absence of cell death. Under more realistic experimental conditions, particularly when mutation rates vary over time, the distribution of mutant cell counts becomes analytically intractable, rendering conventional likelihood-based estimation infeasible.} 
 
-\citet{lu2023} study this problem for a two-type Markov branching process (MBP)
-model of microbial mutation, used to estimate mutation probabilities from
-Luria--Delbr\"uck-style fluctuation experiments. Their exact simulator
-(Algorithm~2) tracks the process cell by cell, and a single call takes from a
-fraction of a second to several minutes. To make ABC-MCMC tractable they apply
-\emph{GPS-ABC} \citep{meeds2014}: fit a Gaussian process (GP) regression \citep{rasmussen2006}
-surrogate to a modest design of simulator outputs, then use the GP's predictive
-mean and variance in place of the simulator inside the acceptance step. This is
-the source of their reported two-to-three-order-of-magnitude speedup.
+\rev{To address this challenge, }\gr{ABC has been used to estimate mutation rates in a two-type Markov branching process (MBP)}\rev{, allowing for time-varying mutation rates and differential growth between mutant and non-mutant cells. However, forward simulation of such branching processes can be computationally expensive, particularly for large cell populations. To alleviate this computational burden, }\gr{a Gaussian process (GP) surrogate can replace the expensive stochastic simulator within the ABC algorithm \citep{meeds2014,lu2023}.}
 
-The GP brings a scaling limit that is well known and, here, binding. Fitting an
-$n$-point GP costs $O(n^3)$ and a query costs $O(n)$ in the dense
-implementation used at this problem size. \citet{lu2023} accordingly work with
-about $50$ design points in the one-dimensional case and $1{,}500$ in their
-four-parameter extension, and note that GPS-ABC can be \emph{less} accurate than
-plain ABC-MCMC when the design must be built from the expensive exact simulator.
-We ask:
+\rev{Despite the improvement in computational efficiency achieved by GP surrogates, two major challenges remain. First, as the dimensionality of the parameter space increases, the number of training samples required to adequately explore the parameter space can grow exponentially. This, coupled with the cubic computational complexity of conventional GP regression with respect to the number of training samples, substantially limits the scalability of GP-based surrogate approaches to more complex MBPs involving a larger number of unknown parameters. Second, although replacing an expensive simulator with a computationally efficient surrogate substantially reduces the computational cost per MCMC iteration, it does not fundamentally address the inefficiency of MCMC-based posterior sampling.}
 
-\begin{quote}
-\emph{Can a neural-network surrogate replace the Gaussian process inside the same
-ABC-MCMC procedure, and under what conditions does it help?}
-\end{quote}
+\rev{To address these challenges, we propose a scalable likelihood-free inference framework that integrates deep neural network (DNN) surrogates with efficient posterior computation strategies. The proposed neural surrogate provides a flexible approach to approximating complex stochastic simulators, accommodating zero inflation and heteroscedasticity. Compared with conventional GP surrogates, DNN surrogates offer greater computational scalability in model training and a computational cost of prediction that is independent of the training sample size. A conformal calibration procedure is further incorporated to improve the reliability of the surrogate's predictive uncertainty. }\gr{The surrogate learning stage is decoupled from posterior computation. Because the surrogate is cheap to evaluate, we sample the posterior by importance resampling, which draws independent samples and requires no Markov chain.}
 
-A feedforward network has no cubic fitting term and its query cost is flat in
-the size of its training set. It also gives up something the GP provides for
-free: a predictive variance. Inside the ABC acceptance kernel that variance is
-consumed directly, so a network must be built to produce one and then calibrated
-(Section~\ref{sec:method}). That requirement, rather than the regression
-itself, makes the substitution non-trivial.
+{\color{newgreen}
+Our numerical studies show that the proposed approach reduces the time needed to analyze a data set from hours to under a second, while estimating the identifiable parameters about as accurately as GP-based ABC and keeping nominal coverage.
 
-\noindent\textbf{Terminology.} \emph{DNN-ABC} is ABC-MCMC with the neural surrogate in place of the Gaussian process, and \emph{GPS-ABC} is the same sampler with the Gaussian process. Both are \emph{surrogate-based Markov-chain samplers}. The \emph{surrogate pipeline} is the surrogate together with its likelihood, the ABC kernel and the sampler, so a statement about the surrogate itself (its regression) is distinguished from one about the pipeline's posterior.
-
-\noindent\textbf{Contributions.} The paper's center of gravity is the four-parameter
-two-stage model of \citeauthor{lu2023}'s Simulation Study~2 (Study II); the
-one-dimensional model (Study I) is the benchmark that shows where a surrogate
-matters.
-\begin{enumerate}[label=(\roman*),leftmargin=*,itemsep=2pt,topsep=2pt]
-\item \emph{A zero-aware neural surrogate with a conformally calibrated regression.} A heteroscedastic network
-with split-conformal calibration \citep{lei2018} that substitutes for the GP in
-\citeauthor{lu2023}'s sampler with no other change to the inference algorithm. In
-the two-stage model the summary statistic is exactly zero on about $30\%$ of data
-sets and the two features $(\bar d,s)$ it is built from are strongly correlated, so
-the network is a hurdle model for a pair of correlated features rather than a
-regression on $\log_{10}\bar d$.
-\item \emph{A like-for-like comparison with the original sampler.} We run the
-original authors' MATLAB GPS-ABC on the same simulated data sets, in the original
-study's regime ($t_p=20$, $p\in[10^{-11},10^{-7}]$, four parameters), after checking
-that our data generator reproduces theirs at their own design points: over $\pvalFourSeeds$ seeds of $\pvalFourM$ simulated data sets per design point, the
-Kolmogorov--Smirnov tests of the probability-integral transform have $p$ between $\pvalFourKsPMin$ and $\pvalFourKsPMax$, the mean cell count differs by $\pvalFourMeanRelDiffPct\%$ and the
-largest decile deviation is $\pvalFourPitMaxRelDevPct\%$ (a difference of this size is detectable only with a very large sample, so ``consistent with'' rather than ``identical to''). A control trained on only the original design size separates the effect
-of more simulation from the effect of the surrogate.
-\item \emph{The overconfidence belongs to the sampler, and exact sampling repairs it.} Over truths drawn from the prior, the surrogate-based
-Markov-chain samplers are sharper than nominal while a neural posterior estimator is calibrated. A Student-$t$ predictive, chains five times longer and a wider kernel do not repair it. Sampling the same
-surrogate posterior exactly, by importance resampling, is calibrated for all four parameters (coverage $0.95$ to $0.97$) at a sharpness close to the estimator's, as are Hamiltonian Monte Carlo (with a caveat about divergent transitions) and an NPE corrected by importance weights, so the chain misses a long
-tail of $\log_{10}p_2$ and the surrogate does not. A bootstrap ensemble of surrogates, which propagates the surrogate's own uncertainty, leaves the calibration unchanged. We use simulation-based calibration \citep{talts2018} together with posterior contraction, because coverage at a fixed
-truth is $1.000$ for any nearly unidentified parameter.
-\item \emph{Identifiability is a property of the summary statistic, and richer summaries change it.} The data identify $p_2$ and, loosely, $\delta$, and not $p_1$ or $\tau$. An NPE trained on the same
-simulations and the surrogate-based sampler agree on this, so it is not a limit of either method. Six extra statistics of the culture counts raise the posterior contraction of $\tau$ from \psevenBaseTauContraction{} to \psevenExtrasTauContraction{}
-and that of $\log_{10}p_1$ from \psevenBaseLogPOneContraction{} to \psevenExtrasLogPOneContraction{}.
-\item \emph{A decision guide against NPE.} An amortized NPE (chosen from seven candidate estimators on held-out log-probability, Section~\ref{sec:methods2}) uses exactly the same data and features, with no surrogate, kernel or Markov chain. It is the
-better default for calibrated inference: a zero-aware version answers the data sets with no mutants, and a change of prior needs no retraining (Section~\ref{sec:edge}). In our experiments the surrogate pipeline does not beat it on any criterion we measured; its
-role is as a fast and repairable replacement for GPS-ABC, which it matches at a fraction of the cost.
-\item \emph{A one-dimensional validation against exact ABC.} The one setting where surrogate error
-does bind and exact ABC-MCMC is still feasible. DNN-ABC matches the exact sampler at $\soneSpeedupMin$ to $\soneSpeedupMax$
-times lower cost. Its intervals are shorter than the GP's, but its mean coverage ($\soneDnnCovMean$) is slightly below that of GPS-ABC ($\soneGpsCovMean$), so part of the extra sharpness is undercoverage, not extra precision.
-\item \emph{A second zero-inflated benchmark.} On the stochastic Ricker map, a zero-aware NPE is calibrated and DNN-ABC is not (its rank histograms are non-uniform), the same ordering as in Study II.
-\item \emph{Negative results we report rather than tune away.} More training
-data does not help once the surrogate is at the noise floor ($1{,}500$ design points
-are as good as $10{,}000$), residual networks are no better than plain MLPs, and
-modeling the correlation of the two features improves the likelihood but does not
-restore nominal coverage.
-\end{enumerate}
-
-\noindent\textbf{Related work.} GPS-ABC is one instance of a line of work using
-Gaussian processes to reduce simulator calls in likelihood-free inference:
-\citet{wilkinson2014} models the ABC log-likelihood surface directly,
-\citet{gutmann2016}'s BOLFI uses Bayesian optimization to place the next
-expensive simulation, and \citet{jarvenpaa2021,jarvenpaa2023} extend this to
-noisy, parallel and predictive settings. Surrogate-assisted MCMC is a broader tradition: \citet{conrad2016} refine local polynomial approximations during sampling, \citet{perrin2026} refine a Gaussian-process surrogate of the log-likelihood sequentially and pair it with a gradient-based Metropolis-adjusted Langevin sampler, \citet{soldat2026} survey surrogate-based inference for expensive simulators and find that the choice of response variable, more than the surrogate family, governs efficiency (a scalar log-likelihood is a poor choice because it discards information), and \citet{reiser2025} propagate the uncertainty in a surrogate's own parameters into the posterior, with a simulation-based-calibration check extended to surrogate pipelines, because neglecting it can give biased or overconfident estimates, the closest issue to the overconfidence we measure in Study II. Their surrogates are trained once on a small design and the inference step is kept separate; ours is a point-estimate network trained on a large design whose predictive variance describes replicate noise, so the two address different sources of error. Neural networks have been used in ABC to learn summary statistics \citep{jiang2017} and for regression adjustment \citep{blum2010}, with semi-automatic summaries \citep{fearnhead2012}; recent \emph{Statistics and Computing} work on random-forest ABC-SMC \citep{dinh2025} and on summary-statistic selection \citep{hoffmann2026} addresses the same bottleneck from the side of the statistic and the proposal, and \citet{frazier2025} pool the posteriors from several summary vectors instead of choosing one. None of these replaces the GP inside the acceptance step. All GP methods inherit the $O(n^3)$ fitting cost;
-none substitutes a neural surrogate for the GP, which is the substitution
-studied here. A separate literature avoids the GP-versus-network choice by
-learning the posterior (or likelihood, or likelihood ratio) directly with a
-neural density estimator trained on simulator draws
-\citep{papamakarios2016,papamakarios2019,greenberg2019,cranmer2020,radev2022}, reviewed by \citet{zammit2025} and benchmarked by \citet{lueckmann2021}, and implemented in toolkits such
-as \texttt{sbi} \citep{tejerocantero2020}. These methods are \emph{amortized}:
-training is paid once and new data sets need no further simulation or MCMC,
-which GPS-ABC, DNN-ABC and exact ABC-MCMC cannot offer. We include NPE in Study II, the higher-dimensional
-study, to make that trade-off concrete and to test what the sampler and the surrogate's variance model add on top of the same
-simulations; Section~\ref{sec:methods2} gives the reasons in full.
-
-\emph{Why study a surrogate pipeline when an amortized estimator is available?} Not because the surrogate is more accurate in general: our results favor NPE as the default for calibrated inference. There are four reasons. First, surrogate-based ABC-MCMC is the method already in use for this model, so whether it can be made fast, and whether it can be trusted, are questions about an existing pipeline, and the smallest change that answers them swaps the surrogate and leaves the likelihood, the kernel and the sampler alone. Second, a surrogate keeps the likelihood separate from the sampler. That let us check the surrogate against held-out simulator output and then sample its posterior exactly, which is how we located the overconfidence in the Markov chain; an amortized posterior estimator has no likelihood to sample, so it cannot be dissected this way. Third, at the small simulation budgets that motivate a surrogate for a slow simulator, the exactly sampled surrogate stays calibrated while NPE trained on the same runs is slightly below nominal, a small effect that vanishes at the full budget (Section~\ref{sec:edge}). Fourth, a surrogate likelihood does not depend on the prior, so it stays usable for priors so narrow that reweighting an amortized posterior exhausts its sample; we did not reach that regime, so this is a stated limit of the comparison and not a result. The coverage question is motivated by
-\citet{talts2018}, \citet{lemos2023} and \citet{hermans2022}, who report that posterior
-approximations routinely pass regression-level diagnostics yet fail to cover the
-truth at the stated rate when checked directly, and by \citet{fanwhite2026},
-who find that NPE for exponential random graph models can be biased in parameter space near the boundary, where the summary statistics barely change, while the implied networks still resemble the data. Section~\ref{sec:sim1D_coverage}'s distinction
-between the surrogate's regression coverage and the ABC posterior's coverage is
-an instance of the same failure mode.
-
-The paper proceeds as follows. Section~\ref{sec:background} reviews the model
-and GPS-ABC, Section~\ref{sec:method} develops the surrogate, and
-Sections~\ref{sec:sim1D} and \ref{sec:sim3D} report the two studies and Section~\ref{sec:ricker} a second zero-inflated benchmark, the stochastic Ricker map.
-Section~\ref{sec:discussion} discusses implications and limitations and
-Section~\ref{sec:repro} describes the reproducible pipeline.
+The remainder of the paper is organized as follows. Section~\ref{sec:background} introduces the Markov branching process model and the ABC framework. Section~\ref{sec:method} presents the neural surrogate and the posterior computation. Section~\ref{sec:sim} reports two simulation studies, Section~\ref{sec:real} is reserved for the real data analysis, and Section~\ref{sec:discussion} concludes.
+\par}
 
 % =============================================================================
-\section{Background: ABC for the Markov Branching Process Model}
+\section{Background: ABC for the MBP Model}
 \label{sec:background}
 % =============================================================================
 
 \subsection{The mutation model and the observed statistic}
 
-The model descends from the fluctuation experiment of \citet{luria1943}, whose mutant-count distribution was characterized by \citet{lea1949}; \citet{zheng2021} reviews current estimators. Following \citet{lu2023}, a population initiated by a single wild-type cell
-grows for a fixed observation period under a two-type Markov branching process
-(MBP). Three quantities govern it: the per-division mutation probability $p$,
-the division-rate parameter $a$ (which sets the time scale), and the mutant
-relative growth rate $\delta$. We take $a=1$ throughout and, in Study I,
-$\delta=1$ as well; Study II frees $\delta$. We refer to \citet{lu2023} for the full
-construction and for their Algorithm~2 (an exact, cell-by-cell simulator) and
-Algorithm~4 (a fast approximate simulator). We re-implement both in Python and
-check the result against the training data the original authors released
-(Section~\ref{sec:validation}).
+\wu{The microbial growth-and-mutation model traces back to the fluctuation experiment of} \citet{luria1943}, \wu{whose plated mutant-count distribution was later derived by} \citet{lea1949} and \citet{bartlett1978}, \wu{among others. A thorough review of the mutant-count distribution can be found in} \citet{zheng1999progress}, \wu{including the probability generating functions, moments,
+computational methods and asymptotics. Recently, we modeled the fluctuation experimental data by a two-type Markov branching process (MBP), and employed approximate Bayesian computation (ABC) to estimate the mutation probability parameters under realistic experimental conditions of two-stage mutations \citep{lu2023}. In this study, we further develop DNN surrogates in the ABC framework }\gr{and sample the resulting posterior by importance resampling to improve computational efficiency.}
 
-An experiment consists of $J$ independently plated parallel cultures, each
-grown from one wild-type cell for the same fixed time. Culture $j$ yields a
-final wild-type count $Z_j$ and mutant count $X_j$. Following
-\citeauthor{lu2023}, we work with the scalar summary
-\[
-\dbar \;=\; \frac{1}{J}\sum_{j=1}^{J} \sqrt{X_j / Z_j},
-\]
-and, for the two-stage model, its fourth-root analogue and the standard deviation of the same values (Section~\ref{sec:groundtruth3D}).
-Every regression below models $\log_{10}\dbar$ rather than $\dbar$, because
-$\log_{10}\dbar$ varies smoothly and close to linearly in $\theta \equiv
-\log_{10} p$ (\citealp{lu2023}, Figure~2), a target both GP and neural-network
-regression fit considerably better.
+\wu{Let $X(t)$ and $Z(t)$ denote the number of mutants and the total number of viable cells at time $t$ for $t\le t_p $, where $t_p$ denotes the time of plating. Initialized at $X(0)=0,Z(0)=1$, the two-type MBP model $\{X(t),Z(t)\}$ is characterized by three parameters: the per-division cell mutation probability $p$ which may be a time-varying function, the non-mutant cell division-rate parameter $a$, and the mutant growth rate (relative to non-mutant) $\delta$. Throughout the paper, we assume $a=1$ and consider the following two simulation study designs:}
+\begin{enumerate}
+    \item[I:] \wu{A baseline experiment with constant mutation probability $p$ and non-differential growth by fixing $\delta=1$. This is a single-parameter model with parameter $p$.}
+    \item[II:] \wu{A realistic experiment with two-stage mutations $p(t) = p_1\mathbbm{1}_{0<t\leq \tau} + p_2\mathbbm{1}_{\tau<t\le t_p}$ and differential growth between non-mutant and mutant cells. The parameter space is $(p_1,p_2,\tau,\delta)$.}
+\end{enumerate}
 
-\subsection{ABC-MCMC and GPS-ABC}
+\wu{Suppose the fluctuation experiment is repeated $J$ times to generate parallel cultures, and we denote the mutant and all viable cell counts at $t_p$ by $X^{(1)},\cdots,X^{(J)}$ and $Z^{(1)},\cdots,Z^{(J)}$, respectively. Following \citet{lu2023}, we work with the summary statistic}
+\begin{equation*}
+\dbar \;=\; \left\{\begin{array}{c}\frac{1}{J}\sum_{j=1}^{J} \sqrt{X_j / Z_j} \textrm{ in Study I}\\\frac{1}{J}\sum_{j=1}^{J} \sqrt[4]{X_j / Z_j} \textrm{ in Study II} \end{array}\right.,
+\end{equation*}
+\wu{and use $\log_{10}\dbar$ in the actual analysis} because
+$\log_{10}\dbar$ varies smoothly as a linear function of $\log_{10} p$ in Study I (see \citealp{lu2023}, Figure~2), a baseline model where both GP and neural-network regression fit considerably better.
+
+\wu{For comparison, the stochastic simulators in \citet{lu2023}, including both their Algorithm~2 (an exact, cell-by-cell simulator) and
+Algorithm~4 (a fast approximate simulator) are implemented in Python in the present study.}
+
+\subsection{The ABC-MCMC and GPS-ABC algorithms \rev{The ABC Framework}}
 \label{sec:abcmcmc}
+\wu{Introduced by \citet{marjoram2003}, ABC-MCMC is a likelihood-free inference algorithm that embeds simulation-based ABC distance checks inside a Metropolis--Hastings (M-H) MCMC sampler. GPS-ABC further uses a Gaussian process (GP) as an adaptive surrogate model inside an ABC-MCMC sampler to reduce the number of expensive simulator calls when the surrogate's uncertainty is too high to make a confident M-H decision \citep{meeds2014}. We use Study I as an example to illustrate the ABC-MCMC and GPS-ABC algorithms. Let} $\theta = \log_{10} p$. Given the observed summary statistic $\dbar_{\mathrm{obs}}$, the
+classical ABC-MCMC targets \wu{the posterior distribution $\pi(\theta \mid \dbar_{\mathrm{obs}}) \;\propto\; \pi(\theta)\,\pi(\dbar_{\mathrm{obs}} \mid \theta)$. For complex models with intractable likelihood, the posterior distribution is approximated by samples drawn from a proposal distribution using the Metropolis--Hastings algorithm. Denoting the summary statistic of pseudo-data from a simulator by $S$, we approximate the likelihood $\pi(\dbar_{\mathrm{obs}} \mid \theta)$ by}
+\begin{equation*}
+\pi_\epsilon(\dbar_{\mathrm{obs}} \mid \theta) \;=\; \int \pi_\epsilon(\dbar_{\mathrm{obs}} \mid S)\pi(S \mid \theta)dS
+\end{equation*}
+and then further evaluate it using Monte Carlo integration
+\begin{equation*}
+\pi_\epsilon(\dbar_{\mathrm{obs}} \mid \theta) \;\approx\; \frac{1}{H} \sum_{g=1}^H \pi_\epsilon(\dbar_{\mathrm{obs}}|S^{(g)}),
+\end{equation*}
+where $S^{(g)}$ denotes the summary statistic of the $g$th pseudo-data simulated under parameter $\theta$, and $\pi_\epsilon(\dbar_{\mathrm{obs}}|S^{(g)})$ represents a density kernel for the discrepancy between the observed and pseudo-data under a predefined bandwidth $\epsilon$ (see \citealp{frazier2018} for the asymptotic behaviour of the resulting posterior distribution).
 
-Write $\theta = \log_{10} p$. Given an observed statistic $\dbar_{\mathrm{obs}}$,
-classical ABC-MCMC \citep{marjoram2003} targets
-\[
-\pi_\epsilon(\theta \mid \dbar_{\mathrm{obs}}) \;\propto\; \pi(\theta)\,
-\mathbb{E}_{S \sim F_\theta}\!\left[K_\epsilon\!\left(\dbar_{\mathrm{obs}}, S\right)\right],
-\]
-with a smoothing kernel $K_\epsilon$ of bandwidth $\epsilon$ (see \citealp{frazier2018} for its asymptotics). The ``exact''
-baseline throughout this paper is not this literal kernel average but Wood's
-\citep{wood2010,price2018} \emph{synthetic likelihood}: at each proposed $\theta'$ we draw
-$n_s$ pilot simulations, take their sample mean $m(\theta')$ and variance
+The ``exact'' baseline throughout this paper is not this literal kernel average but Wood's \citep{wood2010,price2018} \emph{synthetic likelihood}: at each proposed $\theta'$ we conduct $n_s$ pilot simulations, take their sample mean $m(\theta')$ and variance
 $v(\theta')$, and score $\dbar_{\mathrm{obs}}$ against a matched Gaussian,
-\[
+\begin{equation}
 \hat\pi_\epsilon(\dbar_{\mathrm{obs}} \mid \theta') \;=\;
-\mathcal{N}\!\left(\dbar_{\mathrm{obs}};\; m(\theta'),\; \epsilon^2 + v(\theta')\right).
-\]
-Its Gaussian assumption on the summary statistics can fail, which is the motivation for Gaussianizing transformations of the statistics \citep{nguyen2025}. This is exactly the likelihood form the surrogates use, with a predicted
+\mathcal{N}\!\left(\dbar_{\mathrm{obs}};\; m(\theta'),\; \epsilon^2 + v(\theta')\right).\label{eq1}
+\end{equation}
+This Gaussian assumption on the summary statistics can fail, which motivates the Gaussianizing transformations of the statistics \citep{nguyen2025}. We adopt likelihood~(\ref{eq1}) in the surrogates with a predicted
 variance $\sigma_\phi(\theta')^2$ in place of $v(\theta')$, so every column of
 the result tables shares one likelihood and differs only in how
-$(m(\theta), v(\theta))$ is obtained. Algorithm~\ref{alg:abcmcmc} states the
+$(m(\theta), v(\theta))$ is obtained. Algorithm~\ref{alg:abcmcmc} details the
 shared Metropolis--Hastings sampler: a truncated-exponential prior on $\theta$
 (uniform in the multi-parameter study) and a truncated-normal random-walk
 proposal.
@@ -258,511 +167,169 @@ proposal.
 \begin{algorithmic}[1]
 \State Initialize $\theta_0$; set tolerance $\epsilon$, simulator-repeat count $n_s$.
 \For{$t = 1, \dots, T$}
-  \State Propose $\theta' \sim q(\cdot \mid \theta_{t-1})$ (truncated-normal random walk)
-  \State Obtain $(m(\theta'), v(\theta'))$: either (a) simulate $n_s$ times from $F_{\theta'}$ and take their sample mean and variance, or (b) evaluate a surrogate's predicted mean and variance $(\mu_\phi(\theta'), \sigma_\phi(\theta')^2)$ (Section~\ref{sec:method})
+  \State Propose $\theta' \sim q(\cdot \mid \theta_{t-1})$ using truncated-normal random walk
+  \State Obtain $(m(\theta'), v(\theta'))$
   \State Compute acceptance probability
   \[
-  \resizebox{0.95\linewidth}{!}{$\displaystyle\alpha \;=\; \min\!\left(1,\; \frac{\pi(\theta')\,q(\theta_{t-1}\mid\theta')}{\pi(\theta_{t-1})\,q(\theta'\mid\theta_{t-1})}\,\cdot\,\frac{\hat\pi_\epsilon(\dbar_{\mathrm{obs}} \mid \theta')}{\hat\pi_\epsilon(\dbar_{\mathrm{obs}} \mid \theta_{t-1})}\right)$}
+  \resizebox{0.7\linewidth}{!}{$\displaystyle\alpha \;=\; \min\!\left(1,\; \frac{\pi(\theta')\,q(\theta_{t-1}\mid\theta')}{\pi(\theta_{t-1})\,q(\theta'\mid\theta_{t-1})}\,\cdot\,\frac{\hat\pi_\epsilon(\dbar_{\mathrm{obs}} \mid \theta')}{\hat\pi_\epsilon(\dbar_{\mathrm{obs}} \mid \theta_{t-1})}\right)$}
   \]
   \State Set $\theta_t = \theta'$ with probability $\alpha$, else $\theta_t = \theta_{t-1}$
 \EndFor
 \State \Return $\{\theta_t\}_{t=B+1}^{T}$ after discarding $B$ burn-in draws
 \end{algorithmic}
 \end{algorithm}
+%: either (a) simulate $n_s$ times from $F_{\theta'}$ and take their sample mean and variance, or (b) evaluate a surrogate's predicted mean and variance $(\mu_\phi(\theta'), \sigma_\phi(\theta')^2)$
 
-Step 4(a) is the expensive one. \emph{GPS-ABC} \citep{meeds2014}, applied by
-\citet{lu2023} to this model, instead fits a GP to a design
-$\{(\theta_i, \dbar_i)\}_{i=1}^n$ of simulator outputs \emph{once}, and at every
-iteration uses step 4(b): the GP's predictive mean and variance replace
-$(m(\theta'), v(\theta'))$ directly. This sets the standard any replacement
-must meet. It is not enough to predict the mean accurately; the variance must
-also be calibrated, because the two failure modes are asymmetric and both
-corrupt the posterior. An overconfident $\sigma$ inflates the acceptance rate
-where the surrogate does not know the response, and an underconfident one
-over-rejects.
+\wu{We note that, Step 4 of Algorithm~\ref{alg:abcmcmc} is computationally intensive, as the simulator (sampling from $F_{\theta'}$) needs to be called $n_s$ times to obtain the sample mean and variance. To overcome this difficulty,} GPS-ABC \citep{meeds2014} fits a GP to a design
+$\{(\theta_i, \dbar_i)\}_{i=1}^n$ of simulator outputs \emph{once}, and uses the GP's predictive mean and variance at every iteration to replace
+$(m(\theta'), v(\theta'))$ directly. \wu{This adjustment drastically cuts down the number of expensive simulator calls in MCMC.}
 
-The GP's fitting cost is $O(n^3)$ and its per-query cost $O(n)$, since the
-predictive mean and variance require solving a system with the full training
-kernel matrix. \citet{lu2023} report about $50$ design points in the
-one-dimensional case and $1{,}500$ initial points in a four-parameter extension,
-and note that GPS-ABC trained on the exact simulator can be less accurate than
-uncorrected ABC-MCMC, plausibly because the cubic cost forces a small design
-when each design point comes from the expensive exact simulator.
+%This sets the standard any replacement must meet. It is not enough to predict the mean accurately; the variance must also be calibrated, because the two failure modes are asymmetric and both corrupt the posterior. An overconfident $\sigma$ inflates the acceptance rate where the surrogate does not know the response, and an underconfident one over-rejects.
+
+Since the predictive mean and variance require solving a system with the full training kernel matrix, it can be shown that the GP's fitting cost is $O(n^3)$ and its per-query cost $O(n)$ \cmt{What is $n$?}. \gr{Here $n$ is the number of design points; this cubic cost limits the design size when the number of parameters grows.}
 
 % =============================================================================
-\section{A Neural-Network Surrogate for ABC}
+\section{\gr{Methodology}}
 \label{sec:method}
 % =============================================================================
+\rev{Building upon the ABC framework described in Section~\ref{sec:abcmcmc}, we propose a scalable likelihood-free inference framework consisting of two interconnected components: (1) learning a computationally efficient neural surrogate to approximate the underlying stochastic simulator, and (2) \gr{sampling the posterior efficiently based on the learned surrogate.} Specifically, we employ a DNN to approximate the conditional distribution of the summary statistic $S$ given the model parameter $\theta$, accounting for the inherent randomness of the underlying stochastic process. Once trained, the neural surrogate replaces repeated evaluations of the stochastic simulator in posterior computation given the observed summary statistic $\dbar_{\mathrm{obs}}$. By decoupling surrogate learning from posterior computation, the proposed framework }\gr{is free to use a sampler that exploits the low cost of the surrogate. We describe the construction and calibration of the neural surrogate, followed by the posterior computation.}
 
-We replace the GP in step 4(b) of Algorithm~\ref{alg:abcmcmc} with a neural
-network $f_\phi$ trained to predict both the mean and the variance of
-$\log_{10}\dbar$ as a function of the parameters of interest. The substitution
-is deliberately minimal: the sampler, the acceptance ratio and the convolution
-with $\epsilon^2$ are exactly those of GPS-ABC, so any difference in the results
-is attributable to the surrogate. We call the procedure \emph{DNN-ABC}. The two
-ingredients that let the network stand in for the GP are an input-dependent
-predictive variance and a guarantee that it is calibrated.
-
-\subsection{Heteroscedastic regression}
+\subsection{The DNN surrogates}
 \label{sec:hetero}
+\rev{To improve the computational scalability of GPS-ABC, we replace the GP
+surrogate in Step 4(b) of Algorithm~\ref{alg:abcmcmc} with a deep neural
+network (DNN) surrogate, denoted by $\pi_\phi$, where $\phi$ represents
+the collection of trainable network parameters. The proposed neural
+surrogate is designed to approximate the conditional distribution of
+the simulated summary statistic $S$ given the model parameter
+$\theta$. To facilitate a direct comparison between the GP and DNN surrogates, we initially retain the posterior sampling algorithm of GPS-ABC, including its
+proposal mechanism, acceptance probability, and convolution with the
+ABC kernel. We refer to the resulting procedure as \emph{DNN-ABC}.
+Two essential components of the proposed neural surrogate are the
+explicit modeling of input-dependent predictive variability and the
+calibration of predictive uncertainty.}
 
-$f_\phi$ has two output heads, $\mu_\phi(x)$ and $\log\sigma^2_\phi(x)$ \citep{nix1994}, where
-$x$ is $\theta=\log_{10}p$ alone (Study I) or $(\log_{10}p_1, \log_{10}p_2,
-\tau, \log_{10}\delta)$ (Study II), with no derived features. Both heads are trained jointly by
-minimizing the Gaussian negative log-likelihood
+\rev{Specifically, we consider a heteroscedastic Gaussian regression model
+for the simulated summary statistic,
+\begin{equation}
+\label{eq:dnn_surrogate}
+S \mid \theta
+\sim \mathcal{N}\left(
+\mu_\phi(\theta), \sigma_\phi^2(\theta)
+\right).
+\end{equation}
+The neural network $\pi_\phi$ consists of shared hidden layers followed
+by two output heads that parameterize the conditional mean
+$\mu_\phi(\theta)$ and the conditional log-variance
+$\log \sigma_\phi^2(\theta)$, respectively \citep{nix1994}.
+The log-variance parameterization ensures the positivity of the
+estimated conditional variance.
+}
+
+\rev{Let $\{(\theta_i,S_i)\}_{i=1}^n$ denote a collection of training
+samples obtained from the stochastic simulator, where $S_i$ is the
+summary statistic calculated from the pseudo-data generated under
+$\theta_i$. The two output heads are trained jointly by minimizing
+the Gaussian negative log-likelihood, up to an additive constant,
 \begin{equation}
 \label{eq:nll}
-\mathcal{L}(\phi) \;=\; \frac{1}{n}\sum_{i=1}^n \left[
-\frac{\left(y_i - \mu_\phi(x_i)\right)^2}{2\,\sigma_\phi^2(x_i)}
-\;+\; \frac{1}{2}\log \sigma_\phi^2(x_i)
-\right],
+\mathcal{L}(\phi)
+=
+\frac{1}{n}\sum_{i=1}^n
+\left[
+\frac{\left\{S_i-\mu_\phi(\theta_i)\right\}^2}
+{2\sigma_\phi^2(\theta_i)}
++
+\frac{1}{2}\log\sigma_\phi^2(\theta_i)
+\right].
 \end{equation}
-with $y_i = \log_{10}\dbar_i$. Unlike squared-error training, this targets an
-\emph{input-dependent} predictive variance, the network's analogue of the GP's
-posterior variance. That is a requirement, not a refinement: the
-replicate-to-replicate noise in $\log_{10}\dbar$ is far from homoscedastic
-(Sections~\ref{sec:sim1D} and \ref{sec:arch4D}), and a GP with a single noise
-term cannot represent that shape.
+}
 
-\subsection{Split-conformal calibration}
-\label{sec:conformal}
+\rev{Unlike conventional neural network regression based on squared-error
+loss, which primarily targets the conditional mean, the proposed
+formulation simultaneously estimates the conditional mean and variance
+of the simulated summary statistic. Modeling the conditional variance
+is particularly important for stochastic simulator approximation,
+as the variability of the simulator outputs may vary substantially
+across the parameter space. As demonstrated in
+Section~\ref{sec:sim}, the variability of the
+summary statistics in the MBP model exhibits pronounced
+heteroscedasticity, which cannot be adequately characterized by
+conventional GP regression with a constant observation noise variance.
+The proposed heteroscedastic neural surrogate provides a flexible
+mechanism for capturing such input-dependent stochastic variability.}
 
-A trained variance head approximates the true conditional variance from a
-finite sample; nothing in Eq.~\eqref{eq:nll} guarantees it is calibrated. Since
-the acceptance step consumes it directly, we apply split-conformal calibration
-\citep{lei2018,vovk2022,angelopoulos2023}. On a held-out calibration split of size $m$ we form scores
-\[
-s_i \;=\; \frac{\left|y_i - \mu_\phi(x_i)\right|}{\sigma_\phi(x_i)}, \qquad i=1,\dots,m,
-\]
-and set the calibration factor $\hat c$ to the $\lceil (m+1)(1-\alpha)
-\rceil / m$ empirical quantile of $\{s_i\}$. The calibrated $(1-\alpha)$
-predictive interval is $\mu_\phi(x) \pm \hat c\, \sigma_\phi(x)$, and for
-exchangeable calibration and test points it has marginal coverage of at least
-$1-\alpha$ in finite samples, with no distributional assumption \citep{lei2018}.
-We use $\alpha = 0.05$ and call this the surrogate's \emph{regression
-calibration}, to distinguish it from the empirical coverage of the downstream
-ABC credible intervals, a different quantity with no equivalent guarantee
-(Sections~\ref{sec:sim1D_coverage} and \ref{sec:sim3D_sbc}). The calibrated
-$\hat c\,\sigma_\phi(x)$ is also what enters the acceptance kernel, so the
-uncertainty that is validated is the uncertainty the sampler uses. Which of the surrogate's errors this scale does and does not cover is set out in Section~\ref{sec:errors}.
+\rev{Although minimizing the negative log-likelihood in
+Eq.~\eqref{eq:nll} provides an estimate of the conditional variance
+of $S$ given $\theta$, it does not necessarily ensure that the
+resulting predictive intervals achieve the nominal coverage
+probability. Since the estimated conditional variance directly
+enters the ABC acceptance probability, inadequate characterization
+of the predictive uncertainty may adversely affect posterior
+inference. To improve the reliability of the surrogate's predictive
+uncertainty, we employ split-conformal calibration
+\citep{angelopoulos2023}.
+}
 
-\subsection{Simulator validation}
-\label{sec:validation}
-
-Every number below rests on our re-implementations of the simulators of
-\citet{lu2023}, so we check them against the original authors' own data. They
-release the training sets they used for GPS-ABC: for the four-parameter model,
-$1{,}500$ design points at which they ran their fast simulator five times, and
-for the constant-rate model, $1{,}500$ points $\times$ ten runs at each of five
-mutation rates. At each of their design points we draw $400$ values from our
-simulator and compute the randomized probability-integral transform of each
-value they stored (the statistic has an atom at zero, so ties are randomized).
-If the two simulators agree at every design point, the transforms are i.i.d.
-uniform, which a Kolmogorov--Smirnov test checks, overall and within quarters of
-each parameter's range. The four-parameter data are not rejected
-(overall $p=0.08$ on $7{,}500$ values; the smallest of $16$ quarter-range
-$p$-values is $0.005$ at $400$ draws and $0.08$ at $1{,}500$, above the
-Bonferroni threshold of $0.003$ in both), nor are the constant-rate data
-($p=0.22$, $0.52$, $0.69$ at $p=10^{-8}$, $10^{-6}$, $10^{-4}$; $15{,}000$ values
-each). The constant-rate exact simulator is additionally checked against the plating-time
-equation of \citet{lu2023} (agreement to $3\times10^{-5}$ with the R solver). The
-design points themselves cannot match theirs draw for draw, since a Latin hypercube
-is random; what we match is the mechanism.
-
-\subsection{Simulation design and reporting}
-\label{sec:ademp}
-
-We follow the ADEMP structure (aims, data-generating mechanisms, estimands, methods, performance measures) of \citet{morris2019}. \emph{Aims}: compare the method-of-moments (MOM) and
-maximum-likelihood (MLE) estimators, exact ABC-MCMC, GPS-ABC and DNN-ABC in Study I, and GPS-ABC, DNN-ABC and NPE in
-Study II (the constant-rate MOM and MLE do not apply there, and exact ABC-MCMC is out
-of reach at $t_p=20$), on point accuracy, interval precision, calibration and cost.
-\emph{Data-generating mechanisms}: the simulators of \citet{lu2023}, checked against
-the training data they released (Section~\ref{sec:validation}), at the parameter
-settings of Sections~\ref{sec:sim1D_results} and \ref{sec:groundtruth3D}.
-\emph{Estimands}: $p$ (via $\theta=\log_{10}p$) in Study I and
-$(p_1,p_2,\tau,\delta)$ jointly in Study II. \emph{Performance measures}: mean squared error (MSE) and
-normalized root mean squared error (RMSE) of $\hat p$, mean 95\% credible-interval length, empirical coverage, and
-wall-clock time (per 100 MCMC iterations in Study I, per data set in Study II); for
-Study II also the distance of each posterior from the GPS-ABC posterior it is meant to
-replace, simulation-based calibration and posterior contraction
-(Section~\ref{sec:sim3D_sbc}).
-
-Study I is evaluated over $R=\soneR$ independent replicated data sets per cell. Study II
-uses $100$ observed data sets per truth case for DNN-ABC and NPE and, because one
-GPS-ABC chain takes from hours to days (Section~\ref{sec:gps}), the first data set of each case at the
-original $20{,}000$ iterations and the first twenty at $2{,}000$ iterations for GPS-ABC, so every comparison with it is paired. Every comparison carries its Monte
-Carlo standard error (MCSE): for $e_r = (\hat p_r - p)^2$,
-$\widehat{\mathrm{MCSE}} = \mathrm{sd}(e_r)/\sqrt{R}$. For two methods we report
-the MSE gap in units of its combined MCSE (the $\Delta/\mathrm{SE}$ column of
-the MSE table in Section~\ref{sec:sim1D_results}). This is a descriptive diagnostic of whether a point
-comparison is resolved at the replicate count, not a hypothesis test; we call a
-difference resolved when $|\Delta/\mathrm{SE}|>2$.
-
-\noindent\textbf{Use of generative AI.} Beyond copy-editing, a large-language-model coding assistant (Claude, Anthropic) was used throughout this work. Under the authors' direction it wrote and debugged most of the analysis code, ran the analysis scripts and the checks of reported numbers against the result files, and drafted and revised parts of the manuscript and its supplement. The authors designed the studies, specified the analyses, reviewed the code, results and text, and take full responsibility for the content. The assistant is not an author. Every simulation, trained model and number in the paper comes from the code and result files in the repository (Section~\ref{sec:repro}).
-
-% =============================================================================
-\section{Study I: A Benchmark with One Parameter}
-\label{sec:sim1D}
-% =============================================================================
-
-Study I reproduces \citeauthor{lu2023}'s constant-rate benchmark: $a=\delta=Z_0=1$
-and only $p$ varying. Its role in this paper is to show \emph{where} a surrogate
-matters; the multi-parameter inference question is Study II. Ground truth is
-$110$ log-spaced values of $p$ with $\log_{10}p \in [-8,-1.46]$, ten replicates each
-($1{,}100$ rows), $J=100$. We split \emph{by replicate} rather than by grid
-point, so every $p$ appears in every split and a split tests generalization to
-fresh noise, with no leakage: replicates 1--5 train ($550$ rows), 6--8 calibrate
-and early-stop ($330$), 9--10 are held out ($220$). The GPS-ABC baseline is fit
-on replicates 1--8, so both surrogates see the same data and neither sees the
-test replicates.
-
-The ABC comparison evaluates observed data sets at $J \in \{10, 50, 100\}$
-cultures. Both surrogates are trained separately for each $J$: for $J \in
-\{10, 50\}$ a $J$-culture $\dbar$ is rebuilt from the same simulated data by
-averaging a random $J$-subset of the $100$ recorded per-culture values (five
-subsets per row), so no new simulator calls are needed.
-Section~\ref{sec:sim1D_coverage} shows why this matters.
-
-\subsection{Architecture}
-\label{sec:arch1D}
-
-The network is a shallow funnel multilayer perceptron (MLP): input $\theta=\log_{10}p$, two
-GELU-activated dense layers of width $32$ and $16$ ($626$ parameters), and the
-two linear heads of Section~\ref{sec:hetero}. It is trained with Adam under
-early stopping on calibration-split negative log-likelihood (NLL), weight decay $10^{-5}$ and no dropout.
-The width is the outcome of a two-stage search (activation and normalization at
-a $128$--$64$ baseline, then capacity); full tables are in Online Resource 1,
-Material S1.
-
-The one decisive finding is BatchNorm \citep{ioffe2015}: an otherwise reasonable
-$128$--$64$ network carrying it fits \emph{eleven times worse} than the same
-network without it. BatchNorm's per-minibatch statistics inject batch-dependent
-noise and bias predictions near the hard edge of the one-sided $\theta$ domain,
-so what closes the gap to the GP is removing a component most practitioners
-include by default. Among BatchNorm-free networks, ReLU, SiLU
-\citep{elfwing2018}, GELU and tanh are within $7\%$ of one
-another (three seeds), a statistical tie; we choose GELU on structural grounds
-(smoothness, no dead units). A second round with $7$-network deep ensembles did
-not improve on the single network.
-
-Capacity is also nearly irrelevant. A width and depth sweep from $128$--$64$ down
-to a linear control (three seeds, then confirmed at paper scale: $40$ replicates,
-the full $p\times J$ grid, $600$ MCMC iterations) finds $32$--$16$ the best point
-estimate on curve fit and on the downstream task at $14\times$ fewer parameters,
-though that margin is not distinguishable from Monte Carlo noise. Every candidate
-from $8$ to $128$--$64$ parameters beats the GP baseline, and only the linear
-control shows a clear cost. We therefore deploy $32$--$16$ on parsimony, and
-report every table and figure below for it; the $128$--$64$ network remains in
-Online Resource 1, Section S1 as the architecture the BatchNorm search ran against.
-Convolutional and recurrent architectures are not tested here: with one scalar
-input a 1-D convolution has no neighbours to convolve over and a recurrent cell
-no second step, so both collapse to a linear map.
-
-\subsection{Regression calibration}
-\label{sec:sim1D_calib}
-
-Table~\ref{tab:fit1D} reports the surrogate's fit and split-conformal coverage
-by split.
-
-
-\begin{table*}[t]
-\centering
-\caption{One-dimensional surrogate: fit and 95\% regression coverage by split.}
-\label{tab:fit1D}
-\begin{tabular}{lrrrr}
-\toprule
-Split & $n$ & MSE($\log_{10}\dbar$) & MAE($\log_{10}\dbar$) & 95\% coverage \\
-\midrule
-Train & 550 & 0.00391 & 0.0487 & 0.967 \\
-Calibration & 330 & 0.00497 & 0.0506 & 0.955 \\
-\textbf{Test} & \textbf{220} & \textbf{0.00404} & \textbf{0.0499} & \textbf{0.9500} \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-Held-out coverage of $0.9500$ ($209$ of $220$ points) is within sampling noise
-of the nominal $0.95$, as the guarantee of \citet{lei2018} predicts.
-Figure~\ref{fig:calib1D} shows the calibrated band and compares the network's
-input-dependent predictive standard deviation with the GP's flat one.
-
-
-\begin{figure*}[t]
-\centering
-\begin{subfigure}{0.48\textwidth}
-\includegraphics[width=\linewidth]{1D/results/figures/surrogate_fit.pdf}
-\caption{Calibrated 95\% predictive band}
-\end{subfigure}\hfill
-\begin{subfigure}{0.48\textwidth}
-\includegraphics[width=\linewidth]{1D/results/figures/fig_uncertainty.pdf}
-\caption{Input-dependent uncertainty vs.\ the GP}
-\end{subfigure}
-\caption{One-dimensional surrogate: calibrated 95\% predictive band (left) and input-dependent predictive standard deviation against the Gaussian process's flat one (right)}
-\label{fig:calib1D}
-\end{figure*}
-
-\subsection{ABC simulation results}
-\label{sec:sim1D_results}
-
-We ran the ABC-MCMC / GPS-ABC / DNN-ABC comparison at $\soneR$ replicated data sets
-per cell, $600$ MCMC iterations ($250$ burn-in), $n_s=6$ simulator repeats per
-exact iteration, and prior $\theta \sim \mathrm{TruncExp}$ on $[-5,-1.5]$ (bounded
-below so the exact simulator in the loop stays feasible, and above the largest tested $\log_{10}p=-2$ so that the prior does not truncate at the truth; the surrogates are trained on
-$[-8,-1.46]$ and queried in range), on the grid $p \in \{10^{-4}, 10^{-3},
-10^{-2}\} \times J \in \{10, 50, 100\}$. MOM and MLE follow \citeauthor{lu2023}'s
-closed forms as classical baselines. Tables~\ref{tab:mse1D} and \ref{tab:ci1D} report the mean squared error and the interval length.
-
-
-\begin{table*}[t]
-\centering
-\caption{Study I: MSE of $\hat p$ across five estimators; normalized
-RMSE $\sqrt{\mathrm{MSE}}/p$ in parentheses. Bold marks the lower of GPS-ABC
-and DNN-ABC in each row. $\Delta/\mathrm{SE}$ is the GPS-ABC$-$DNN-ABC MSE gap
-in units of its combined Monte Carlo standard error (Section~\ref{sec:ademp});
-values below $\sim 2$ in magnitude are not clearly resolved at $R=\soneR$
-replicates.}
-\label{tab:mse1D}
-{\small
-\begin{tabular}{rrrrrrrr}
-\toprule
-$p$ & $J$ & MOM & MLE & ABC-MCMC & GPS-ABC & DNN-ABC & $\Delta/\mathrm{SE}$ \\
-\midrule
-\input{tables/tab1d_mse}
-\end{tabular}}
-\end{table*}
-
-Study I is a validation against exact ABC, not a contest between surrogates. DNN-ABC's point estimate is lower than GPS-ABC's in \soneNDnnMseLower\ of \soneNCells\ cells and higher in the rest.
-Only one difference is resolved, $\soneMaxAbsDse$ standard errors at $p=10^{\soneMaxDsePExp}$, $J=\soneMaxDseJ$, in favor of GPS-ABC; every other cell is a statistical tie, consistent with a GP on a comparable
-design already being close to optimal for a one-dimensional smooth curve. Both surrogates match, and in several cells slightly improve on, exact ABC-MCMC, and all ABC methods substantially outperform
-MOM and MLE, reproducing \citeauthor{lu2023}'s central finding. The point of the study is that the cheap surrogates reproduce exact ABC.
-
-
-\begin{table*}[t]
-\centering
-\caption{Study I: mean length of the 95\% ABC credible interval for
-$\hat p$. Bold marks the shorter of GPS-ABC and DNN-ABC.}
-\label{tab:ci1D}
-\begin{tabular}{rrrrr}
-\toprule
-$p$ & $J$ & ABC-MCMC & GPS-ABC & DNN-ABC \\
-\midrule
-\input{tables/tab1d_ci}
-\end{tabular}
-\end{table*}
-
-DNN-ABC's interval is shorter than GPS-ABC's in \soneNCiShorterThanGps\ of \soneNCells\ cells, $\soneCiMeanShrinkPct\%$ tighter on average and up to $\soneCiMaxShrinkPct\%$, with no resolved loss of point accuracy
-(in the remaining cell it is slightly longer, a shrinkage of $\soneCiMinShrinkPct\%$); against exact ABC-MCMC the network is narrower in \soneNCiNarrowerThanAbc\ of \soneNCells\ cells. Whether this is
-gained precision or overconfidence is not settled by length alone; Section~\ref{sec:sim1D_coverage} measures coverage.
-
-
-\begin{table*}[t]
-\centering
-\caption{Study I: wall-clock cost, seconds per 100 MCMC iterations.
-The final column is the speedup of DNN-ABC over exact ABC-MCMC.}
-\label{tab:time1D}
-\begin{tabular}{rrrrrr}
-\toprule
-$p$ & $J$ & ABC-MCMC & GPS-ABC & DNN-ABC & Speedup \\
-\midrule
-\input{tables/tab1d_time}
-\end{tabular}
-\end{table*}
-
-In Table~\ref{tab:time1D}, DNN-ABC runs at about $\soneDnnSPerOneZeroZeroMin$--$\soneDnnSPerOneZeroZeroMax$\,s per 100 iterations regardless of $p$ or
-$J$, because its query cost does not depend on training-set size. GPS-ABC is about five times faster at $J=100$ (a $550$-point design) than at
-$J \in \{10, 50\}$ (a $2{,}750$-point design), tracking the GP's $O(n)$ query cost against the $5\times$ larger design: the
-clearest direct demonstration in this paper of the scaling difference of
-Section~\ref{sec:intro}. Exact ABC-MCMC's cost grows with both $p$ and $J$;
-DNN-ABC is $\soneSpeedupMin$--$\soneSpeedupMax\times$ faster. These timings were taken on a shared server under load, so absolute seconds are larger than on an idle machine; the ratios, measured under the same
-conditions, are what we report. Figure~\ref{fig:posterior1D} shows the
-three posteriors concentrating on the same true $p$ on a representative data set.
-
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.85\linewidth]{1D/results/figures/fig_posterior.pdf}
-\caption{Study I: ABC-MCMC, GPS-ABC and DNN-ABC posteriors for $\theta$ on a single representative data set}
-\label{fig:posterior1D}
-\end{figure*}
-
-\subsection{Posterior coverage}
-\label{sec:sim1D_coverage}
-
-Split-conformal \emph{regression} calibration (Table~\ref{tab:fit1D}) is a
-guarantee about the surrogate's predictive interval, not about whether the
-downstream ABC credible interval brackets the true $p$ $95\%$ of the time.
-Tables~\ref{tab:mse1D} and \ref{tab:ci1D} are silent on the second quantity, so
-we save every credible interval's endpoints and measure it.
-
-
-\begin{table*}[t]
-\centering
-\caption{Study I: empirical posterior coverage of the 95\% ABC credible
-interval for $\hat p$, with binomial Monte Carlo standard error
-($\sqrt{\hat c(1-\hat c)/R}$, $R=\soneR$). This is a different quantity from
-Table~\ref{tab:fit1D}'s regression coverage; see Section~\ref{sec:sim1D_coverage}.}
-\label{tab:cov1D}
-\begin{tabular}{rrrrr}
-\toprule
-$p$ & $J$ & ABC-MCMC & GPS-ABC & DNN-ABC \\
-\midrule
-\input{tables/tab1d_cov}
-\end{tabular}
-\end{table*}
-
-A surrogate trained only on $J=100$ summaries cannot know that a $J=10$
-observation is noisier. In an earlier $40$-replicate run, querying the $J{=}100$-only checkpoints at $J=10$ dropped
-GPS-ABC and DNN-ABC coverage to $0.43$--$0.53$, about half of nominal. The
-$J$-specific surrogates of Table~\ref{tab:cov1D} recover most of that
-shortfall: at $J=10$ DNN-ABC covers at $\soneDnnCovJOneZeroMin$--$\soneDnnCovJOneZeroMax$, GPS-ABC at $\soneGpsCovJOneZeroMin$--$\soneGpsCovJOneZeroMax$ and exact ABC-MCMC at
-$\soneAbcCovJOneZeroMin$--$\soneAbcCovJOneZeroMax$; at $J=100$ they cover at $\soneDnnCovJOneZeroZeroMin$--$\soneDnnCovJOneZeroZeroMax$, $\soneGpsCovJOneZeroZeroMin$--$\soneGpsCovJOneZeroZeroMax$ and
-$\soneAbcCovJOneZeroZeroMin$--$\soneAbcCovJOneZeroZeroMax$. Averaged over the nine cells the coverage is $\soneDnnCovMean$ for DNN-ABC, $\soneGpsCovMean$ for GPS-ABC and $\soneAbcCovMean$ for exact
-ABC-MCMC, against a Monte Carlo standard error of about $\soneCovMcseMedian$ per cell. DNN-ABC is therefore slightly the least covering of the three, most visibly at $p=10^{-2}$ where GPS-ABC is conservative,
-so part of DNN-ABC's length advantage in Table~\ref{tab:ci1D} is the same shortfall seen from the other side rather than extra precision. Exact ABC-MCMC is itself below nominal at $J=10$
-despite calling the true simulator at the correct $J$; this is a property of the synthetic-likelihood kernel at this culture count, not of any surrogate.
-
-The residual $J=10$ gap should not be explained away. Split-conformal calibration
-is a marginal guarantee over the training distribution and does not size the
-interval correctly at every $\theta$; the $J=10$ design is the smallest and
-noisiest of the three. The practical lesson is that a surrogate's interval-length
-advantage is not by itself evidence of equal calibration, and that training the
-surrogate at the deployment condition is necessary, though not always
-sufficient, for a trustworthy ABC posterior.
-
-% =============================================================================
-\section{Study II: The Two-Stage Mutation Model}
-\label{sec:sim3D}
-% =============================================================================
-
-
-Study I holds $a=\delta=1$ and a single constant mutation probability. The
-multi-parameter study of \citet{lu2023}, their Simulation Study~2, is a
-different model, not the same one with more parameters freed. The mutation
-probability is a step function of time,
+\rev{Let $\{(\theta_i^c,S_i^c)\}_{i=1}^m$ denote a calibration dataset
+that is independent of the data used to train the neural surrogate.
+For each calibration sample, we calculate a nonconformity score
+defined as the absolute standardized prediction residual,
 \begin{equation}
-p(t) \;=\;
-\begin{cases}
-p_1, & 0 < t \le \tau,\\[2pt]
-p_2, & \tau < t \le t_p,
-\end{cases}
-\label{eq:twostage}
+\label{eq:conformal_score}
+r_i =
+\frac{\left|S_i^c-\mu_\phi(\theta_i^c)\right|}
+{\sigma_\phi(\theta_i^c)},
+\qquad i=1,\ldots,m.
 \end{equation}
-jumping at an unknown transition time $\tau$, and mutants grow at $\delta$ times
-the wild-type rate. The motivation is experimental: mutagenesis under
-sub-inhibitory antibiotic stress involves a recovery step before plating and so
-two distinct mutation regimes. Study II estimates all four parameters jointly,
-$\theta=(\log_{10}p_1,\log_{10}p_2,\tau,\log_{10}\delta)$, which is exactly the
-problem of \citeauthor{lu2023}'s Simulation Study~2. It is the main study of this
-paper. It is run in their regime, $t_p=20$ and $p_1,p_2\in[10^{-11},10^{-7}]$, so
-the results can be set directly against theirs, and it uses the same
-construction, summary statistic and sampler as the original GPS-ABC study.
+Let $\hat c_\alpha$ denote the
+$\lceil(m+1)(1-\alpha)\rceil$-th order statistic of
+$\{r_i\}_{i=1}^m$. The resulting conformal predictive interval
+at a new parameter value $\theta$ is given by
+\begin{equation}
+\label{eq:conformal_interval}
+\mathcal{I}_{1-\alpha}(\theta)
+=
+\left[
+\mu_\phi(\theta)-\hat c_\alpha\sigma_\phi(\theta),
+\;
+\mu_\phi(\theta)+\hat c_\alpha\sigma_\phi(\theta)
+\right].
+\end{equation}
+Under the assumption of exchangeability between the calibration
+and test samples, the conformal predictive interval satisfies
+the finite-sample marginal coverage guarantee
+\begin{equation}
+\Pr\left\{
+S_{\mathrm{new}}\in
+\mathcal{I}_{1-\alpha}(\theta_{\mathrm{new}})
+\right\}
+\geq 1-\alpha,
+\end{equation}
+without requiring the correct specification of the conditional
+distribution of $S$ given $\theta$ \citep{lei2018}.}
 
-\subsection{What is taken from the original study}
-\label{sec:groundtruth3D}
+\rev{In our implementation, we set $\alpha=0.05$ and incorporate the
+conformal calibration factor into posterior computation by replacing
+the original conditional standard deviation $\sigma_\phi(\theta)$
+with the rescaled standard deviation
+$\hat c_\alpha\sigma_\phi(\theta)$ in the ABC acceptance probability.
+This adjustment is intended to mitigate potential underestimation
+or overestimation of the stochastic variability by the neural
+surrogate. %It is important to distinguish the predictive calibration
+%of the neural surrogate from the calibration of the resulting
+%posterior distributions. While split-conformal calibration provides
+%a finite-sample marginal coverage guarantee for the surrogate's
+%predictive intervals, this guarantee does not directly extend to
+%the credible intervals obtained through surrogate-assisted ABC.
+%The impact of surrogate calibration on downstream posterior
+%inference is systematically investigated in
+%Sections~\ref{sec:sim1D_coverage} and \ref{sec:sim3D_sbc}.
+}
 
-The comparison with GPS-ABC is only meaningful if the data the two methods see
-are generated by the same mechanism, so the construction follows \citeauthor{lu2023}
-throughout (Table~\ref{tab:settings}). Where their paper and their released code
-disagree we follow the paper: the parameter box for $\tau$, the threshold $\xi$
-for refining the surrogate, the prior on $\tau$, and the order of the
-parameters in $\theta$ (the code lists $\log_{10}\delta$ first).
-
-\begin{table*}[!t]
-\centering
-\caption{Study II settings. Everything in the first block is the original study's
-(Section~3.2 and the released code); the second block is what differs because
-the surrogate is a neural network.}
-\label{tab:settings}
-\small
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{ll}
-\toprule
-\multicolumn{2}{l}{\textit{Shared with \citet{lu2023}}} \\
-Simulator & fast two-stage simulator (their Algorithm~4 extended as in their code), $Z_0=1$, $a=1$ \\
-Plating time, cultures & $t_p=20$, $J=100$ cultures per dataset \\
-Statistic & $\sqrt[4]{X_j/Z_j}$ per culture; features $\bar d$ (mean) and $s$ (standard deviation) over the $J$ cultures \\
-Parameter box & $\log_{10}p_{1},\log_{10}p_{2}\in[-11,-7]$, $\tau\in[0.1,19.9]$, $\log_{10}\delta\in[\log_{10}0.5,\log_{10}2]$ \\
-Priors & $\mathrm{TN}(\log_{10}\hat p_{\mathrm{MOM}},20)$ on $\log_{10}p_1,\log_{10}p_2$; $\mathrm{TN}(10,20)$ on $\tau$; $\mathrm{TN}(0,20)$ on $\log_{10}\delta$ \\
-Sampler & random-walk Metropolis--Hastings, truncated-normal proposals, 20{,}000 draws, 5{,}000 burn-in \\
-Truths & $p_1=10^{-9}$, $\tau=14$, $\delta=0.8$; case~1: $p_2=10^{-8}$, case~2: $p_2=5\times10^{-8}$ \\
-Initial design & Latin hypercube over the box \\
-\midrule
-\multicolumn{2}{l}{\textit{Different, by design}} \\
-Design size & $10{,}000$ design points $\times$ $5$ replicates $\times$ $100$ cultures (GPS-ABC: $1{,}500$ points $\times$ $5$ single cultures) \\
-Surrogate & zero-aware neural network, trained once; no refinement step \\
-\bottomrule
-\end{tabular}}
-\end{table*}
-
-\noindent\textbf{Training data.} A Latin hypercube over the box, built by the
-maximin criterion of MATLAB's \texttt{lhsdesign} (best of five random designs; \citealp{mckay1979}), gives
-$10{,}000$ design points. Each is simulated five times, a replicate being $J=100$
-independent single-culture draws, so the data set has $50{,}000$ rows and $5\times10^{6}$
-culture-level draws against the original design's $7{,}500$: $6.7$ times as many
-design points and $667$ times as many draws. This is what a surrogate with no
-cubic fitting cost can use and a Gaussian process cannot, and we control for it
-in Section~\ref{sec:matched}. The whole data set is generated in under a minute on
-a 32-core server. As a check on the generator
-we compared it with the training set the original authors ship with their code
-($1{,}500\times5$ points in the four-parameter box): evaluated at their design
-points, our simulator reproduces the fraction of cultures with no mutants
-($0.564$ against $0.558$), the mean statistic ($0.00751$ against $0.00752$) and
-the replicate standard deviation ($0.00371$ against $0.00365$).
-
-\noindent\textbf{Observed data.} For each truth case we simulate $100$ independent
-observed data sets of $J=100$ cultures. Every method, GPS-ABC included, is
-applied to the same data sets, which is what makes the comparison paired. We
-cannot reuse the original authors' data sets, which were generated with
-MATLAB's random-number stream and are not part of their release.
-
-\noindent\textbf{The summary statistic is the fourth root.} \citeauthor{lu2023}
-use $\sqrt{X/Z}$ for the constant-rate study but $\sqrt[4]{X/Z}$ for the
-two-stage model, to make the response curve ``smooth and non-flat''. Study II
-therefore uses $\bar d=\frac1J\sum_j(X_j/Z_j)^{1/4}$ and the standard deviation
-$s$ of the same $J$ values, the two features their sampler compares. About
-$30\%$ of simulated data sets have $\bar d=0$ exactly, with no mutant in any of
-the $100$ cultures, and $27\%$ of the design points have $\bar d=0$ in all five
-replicates; every zero has $p_2<10^{-8.8}$, and the proportion of zeros falls
-from $0.91$ for $p_2\in[10^{-11},10^{-10}]$ to $0.30$ for $[10^{-10},10^{-9}]$ and $0.001$ above. Study I's $\log_{10}\bar d$
-target is therefore undefined on a large part of the box, which shapes the
-surrogate (Section~\ref{sec:hurdle}).
-
-\noindent\textbf{A caution about the meaning of $p$.} We use the fast simulator
-exactly as published. At the settings where we could run both, it produces
-fewer mutants than the cell-by-cell simulator of the same paper (their
-Algorithms~3 and~4): at $t_p=9$ with $p=2\times10^{-3}$ a culture has $134$
-mutants on average under Algorithm~4 and $309$ under Algorithm~2, and under the
-two-stage rates $(10^{-3},5\times10^{-3})$ with $\tau=4$ the means are $198$ and
-$499$ ($3{,}000$ cultures each). The two use the same symbol $p$ but not the
-same quantity: Algorithm~4 draws $\mathrm{round}(pZ)$ mutation events, while in
-Algorithm~2 each daughter cell mutates independently with probability $p$. We
-did not reconcile them, because every method here sees the same simulator and
-the same truths, so no comparison among methods depends on it; but $p$ is to be
-read in the sense of Algorithm~4 when set against \citeauthor{lu2023}'s Table~4,
-which uses it too, and not as a per-division probability.
-
-\subsection{Identifiability}
-\label{sec:sim3D_identifiability}
-
-The data say how much the summary can determine. On the rows with $\bar d>0$ the
-correlation of $\log_{10}\bar d$ with $\log_{10}p_2$ is $0.76$, with
-$\log_{10}p_1$ $0.07$, with $\tau$ $0.04$ and with $\log_{10}\delta$ $0.12$: the summary responds strongly to $p_2$, weakly to
-$\delta$ and $p_1$ and barely to $\tau$, as in
-\citeauthor{lu2023}'s Figures~3--4, which show multimodal $p_1$ and $\tau$
-marginals. The reason is structural: mutations arising before $\tau$ are rare
-because few cells exist that early, so $p_1$'s contribution to the mutant count
-at $t_p=20$ is swamped by $p_2$'s. A fair evaluation therefore reports error
-per parameter, on the $\log_{10}$ scale for $p_1,p_2$: for a weakly identified
-parameter the posterior mean sits wherever the prior puts its mass, so
-natural-scale RMSE diverges without conveying anything.
-
-\subsection{A zero-aware neural surrogate}
-\label{sec:hurdle}
-
-The surrogate of Section~\ref{sec:method} needs two changes in this setting. The first is
-the zero mass. Where $\bar d=0$ with positive probability, a Gaussian model of
-$\log_{10}\bar d$ is not defined, and flooring the data at an arbitrary constant
-makes the surrogate fit the constant. We model the distribution of the features
-$(\bar d,s)$ given $\theta$ as a \emph{hurdle} distribution \citep{cragg1971,mullahy1986},
+{\color{newgreen}
+\noindent\textbf{Zero-inflated summaries.} In the four-parameter model about $30\%$ of data sets contain no mutants, so that $\dbar=0$ and $\log_{10}\dbar$ is undefined. We therefore use two features, the mean $\dbar$ and the standard deviation $s$ of the per-culture statistic, and model them by a \emph{hurdle} distribution \citep{cragg1971,mullahy1986},
+\par}
 \begin{equation}
 \label{eq:hurdle}
 \begin{split}
@@ -771,643 +338,251 @@ $(\bar d,s)$ given $\theta$ as a \emph{hurdle} distribution \citep{cragg1971,mul
 \mathcal N\!\big(\mu_\phi,\ \mathrm{diag}\,\sigma^2_\phi\big),
 \end{split}
 \end{equation}
-with a logistic head for $\pi_\phi$ and two Gaussian mean and log-variance
-heads. ($s=0$ exactly when $\bar d=0$.) The likelihood of an observed data set
-with features $(\bar d_{\rm obs},s_{\rm obs})$ is $\pi_\phi(\theta)$ if
-$\bar d_{\rm obs}=0$ and otherwise
-$(1-\pi_\phi(\theta))\,\mathcal N(\log_{10}\bar d_{\rm obs},\log_{10}s_{\rm obs};\mu_\phi,\mathrm{diag}\,\hat c^2\sigma_\phi^2)$.
-The second change is the second feature. The GPS-ABC sampler of
-\citeauthor{lu2023} compares both the mean and the standard deviation of the
-observed statistic, with a separate Gaussian-process surrogate for each. A
-surrogate for $\bar d$ alone would give DNN-ABC less information than the
-method it replaces, so the network has the two heads for both features. In
-GPS-ABC they are treated as independent given $\theta$, and our DNN-ABC does the
-same, so that it differs from GPS-ABC in the surrogate and nothing else. The
-assumption is not harmless: within a design point, the residuals of
-$\log_{10}\bar d$ and $\log_{10}s$ have correlation $0.61$ overall and $0.87$ where
-$p_2\le10^{-9}$, because both are driven by the same few large mutant clones. We
-therefore also fit the surrogate with a correlation head,
-$\rho_\phi(\theta)=0.99\tanh(\cdot)$, replacing the diagonal covariance in
-Eq.~\eqref{eq:hurdle} by one with correlation $\rho_\phi(\theta)$ and the same variances, and call
-that version DNN-ABC-$\rho$. Its held-out joint negative log-likelihood of the two features is $-3.26$
-against $-2.90$ for the independent version (nats per data set, same test designs; the
-fitted mean $|\rho_\phi|$ is $0.60$). Training minimizes the binary
-cross-entropy of the logistic head plus the Gaussian negative log-likelihood of
-Eq.~\eqref{eq:nll} summed over the two features on the rows with $\bar d>0$,
-with a mean-squared-error warm-up for the first twenty epochs so that the
-variance head cannot mask a poorly fit mean. The scale factors $\hat c$ are
-split-conformal (Section~\ref{sec:conformal}), one per feature.
+{\color{newgreen}
+with a logistic output for $\pi_\phi$ and Gaussian mean and log-variance outputs for the positive part, the two features being treated as conditionally independent, as in GPS-ABC. The loss is the cross-entropy of the logistic output plus the Gaussian negative log-likelihood of Eq.~\eqref{eq:nll}, and each feature has its own conformal scale factor. Architectural details and the architecture search are given in Online Resource~1.
+\par}
 
-Training uses all $10{,}000$ design points, split \emph{by design point}
-($80/10/10$): the sampler queries the surrogate at parameter values it has never
-seen, so a split by replicate, which leaves every design point in every split,
-would measure the wrong thing. The held-out target carries irreducible
-replicate-to-replicate noise; we estimate it from within-design-point scatter
-and report accuracy as a multiple of that floor, a figure that is $1.0$ for a
-perfect surrogate.
+\subsection{Surrogate-Assisted Posterior Computation}
+\label{sec:post_comp}
+\rev{
+Once the neural surrogate has been trained and calibrated, posterior
+computation can proceed without further evaluations of the underlying
+stochastic simulator. Let  $\hat{\pi}_\phi(S\mid\theta)$  denote the
+conditional density of the simulated summary statistic approximated
+by the neural surrogate. Following the ABC formulation introduced
+in Section~\ref{sec:abcmcmc}, the surrogate-assisted approximate
+likelihood is given by
+\begin{equation}
+\label{eq:surrogate_likelihood}
+\hat{\pi}_{\epsilon,\phi}(\dbar_{\mathrm{obs}}\mid\theta)
+=
+\int \pi_\epsilon(\dbar_{\mathrm{obs}}\mid S)
+\hat{\pi}_\phi(S\mid\theta)\,dS.
+\end{equation}
+Under the heteroscedastic Gaussian surrogate described above and
+a Gaussian ABC kernel with bandwidth $\epsilon$, the integral in
+Eq.~\eqref{eq:surrogate_likelihood} admits a closed-form expression,
+\begin{equation}
+\hat{\pi}_{\epsilon,\phi}(\dbar_{\mathrm{obs}}\mid\theta)
+=
+\mathcal{N}\left(
+\dbar_{\mathrm{obs}};
+\mu_\phi(\theta),
+\widetilde{\sigma}_\phi^2(\theta)+\epsilon^2
+\right),
+\end{equation}
+where $\widetilde{\sigma}_\phi(\theta)$ denotes the calibrated
+conditional standard deviation. The resulting surrogate-assisted
+approximate posterior distribution is
+\begin{equation}
+\label{eq:surrogate_posterior}
+\hat{\pi}_{\epsilon,\phi}(\theta\mid\dbar_{\mathrm{obs}})
+\propto
+\pi(\theta)
+\hat{\pi}_{\epsilon,\phi}(\dbar_{\mathrm{obs}}\mid\theta).
+\end{equation}
+}
 
-\subsection{Choosing the architecture}
-\label{sec:arch4D}
+\rev{Although replacing the stochastic simulator with a neural surrogate
+substantially reduces the computational cost of each likelihood
+evaluation, the efficiency and accuracy of posterior computation
+remain dependent on the sampling algorithm. In particular,
+conventional random-walk Metropolis--Hastings algorithms may
+exhibit slow mixing and inadequate exploration of the posterior
+distribution, especially in the presence of strong parameter
+dependence, heterogeneous posterior curvature, or poorly identified
+parameters. Such limitations may lead to inaccurate posterior
+summaries and unreliable uncertainty quantification, even when
+the underlying surrogate provides an accurate approximation to
+the stochastic simulator.
+}
 
-We do not assume an architecture; we test one. The twelve candidates vary the three things that
-could plausibly matter for a smooth, low-noise map from four parameters to a mean and a log-variance:
-\emph{capacity} (from $437$ to $529{,}000$ parameters, widths $16$ to $256$), \emph{depth and skip
-connections} (two to four hidden layers, and two residual networks), and the \emph{activation}
-(ReLU, tanh, SiLU, GELU and one mixed). Each is fit with five seeds ($60$ fits), so that a
-difference between architectures can be read against the seed-to-seed spread. All twelve use the
-same two-head hurdle output (Section~\ref{sec:hurdle}), the same training set and split by design
-point, and the same early-stopping rule, so only the architecture changes. Selection uses
-validation loss only; test metrics are reported but never used to choose. We
-fix the rule in advance, in the spirit of \citeauthor{lu2023}'s warning about cost: take the best mean validation
-loss, and choose the cheapest model, by single-query latency, whose validation loss is within one
-standard error of it. Alongside the accuracy criteria we report calibration of the conformal $95\%$ interval, the
-ranking quality (area under the ROC curve, AUC) of the zero head, and latency, since a surrogate that is accurate but slow or
-miscalibrated is no use inside the sampler. The Gaussian-process baseline is fit to the same data on the nonzero part only, because a GP cannot
-represent the zero mass, at the original design size of $1{,}500$ points and, for reference, at $300$. Table~\ref{tab:arch4D} reports the search.
 
-\begin{table*}[!t]
+{\color{newgreen}
+Because the surrogate is cheap to evaluate and can be evaluated in batches, we avoid the Markov chain altogether and sample the posterior by importance resampling.
+\par}
+
+\rev{
+The computational efficiency of the trained neural surrogate enables the evaluation of the approximate likelihood over a large collection
+of candidate parameter values, making sampling importance resampling
+(SIR) a computationally attractive alternative to conventional MCMC.
+Specifically, let $q(\theta)$ denote a proposal density whose support
+contains that of the target posterior distribution. We independently
+generate $M$ candidate parameter values
+$\{\theta^{(j)}\}_{j=1}^M$ from $q(\theta)$ and assign each candidate
+an importance weight given by
+\begin{equation}
+\label{eq:importance_weight}
+w_j =
+\frac{
+\pi(\theta^{(j)})
+\hat{\pi}_{\epsilon,\phi}(\dbar_{\mathrm{obs}}\mid\theta^{(j)})
+}{
+q(\theta^{(j)})
+},
+\qquad j=1,\ldots,M.
+\end{equation}
+Let $\widetilde{w}_j=w_j/\sum_{k=1}^M w_k$ denote the normalized
+importance weights. The surrogate-assisted posterior distribution
+in Eq.~\eqref{eq:surrogate_posterior} can then be approximated by
+the weighted empirical distribution
+\begin{equation}
+\label{eq:weighted_posterior}
+\widehat{\Pi}_M(d\theta\mid\dbar_{\mathrm{obs}})
+=
+\sum_{j=1}^M \widetilde{w}_j
+\delta_{\theta^{(j)}}(d\theta),
+\end{equation}
+where $\delta_{\theta^{(j)}}$ denotes a point mass at
+$\theta^{(j)}$. Posterior samples are subsequently obtained by
+resampling the candidate parameter values with replacement
+according to their normalized importance weights. A natural choice
+of the proposal distribution is the prior distribution, i.e.,
+$q(\theta)=\pi(\theta)$, in which case the importance weights
+reduce to the surrogate-assisted approximate likelihood,
+$w_j=\hat{\pi}_{\epsilon,\phi}(\dbar_{\mathrm{obs}}\mid\theta^{(j)})$.
+}
+
+\rev{Unlike conventional MCMC, importance resampling does not rely on
+the convergence of a Markov chain and therefore avoids potential
+computational difficulties associated with slow mixing and
+inadequate exploration of the parameter space. Furthermore, the
+independence of the candidate parameter values facilitates parallel
+computation and batched evaluation of the neural surrogate.
+Under standard regularity conditions, the weighted empirical
+distribution converges weakly to the target surrogate-assisted
+posterior distribution as $M$ increases. However, the efficiency
+of importance resampling depends critically on the discrepancy
+between the proposal and target distributions. When the posterior
+distribution is highly concentrated relative to the proposal
+distribution, particularly in high-dimensional parameter spaces,
+the importance weights may become concentrated on a small subset
+of the candidate samples. The resulting weight degeneracy can be
+assessed using the effective sample size (ESS), defined as
+\begin{equation}
+\label{eq:importance_ess}
+\mathrm{ESS}
+=
+\frac{\left(\sum_{j=1}^M w_j\right)^2}
+{\sum_{j=1}^M w_j^2}
+=
+\frac{1}{\sum_{j=1}^M\widetilde{w}_j^2}.
+\end{equation}
+}
+{\color{newgreen}
+In our four-parameter setting the proposal is the prior box, we take $M=2\times10^6$, and the median ESS is in the tens of thousands. The surrogate predictions at the candidates do not depend on the data, so they are computed once and reused for every data set. Weight degeneracy worsens as the parameter dimension grows, which would call for a better proposal in higher dimensions.
+\par}
+
+{\color{newgreen}
+% =============================================================================
+\section{Simulation study}
+\label{sec:sim}
+% =============================================================================
+We study two settings of increasing complexity. The first has a single constant mutation probability and isolates the effect of replacing the GP by the DNN: both surrogates are used inside the same Metropolis--Hastings sampler (Algorithm~\ref{alg:abcmcmc}) and are compared with exact ABC-MCMC. The second is a four-parameter model with a piecewise-constant mutation rate, in which we compare the proposed DNN surrogate with importance resampling (DNN-ABC) against GPS-ABC. We report estimation accuracy, coverage of the $95\%$ credible intervals, and computing time.
+
+\subsection{Simulation study I: constant mutation rate}
+\label{sec:sim1D}
+Here $a=\delta=Z_0=1$ and only $p$ varies. The training data consist of $110$ log-spaced values of $p$ with $\log_{10}p\in[-8,-1.46]$, ten replicates each, with $J=100$ cultures. Both surrogates are trained on the same replicates, separately for each $J\in\{10,50,100\}$. The network has two hidden layers of widths $32$ and $16$. Each comparison uses $\soneR$ replicated data sets per setting, $600$ MCMC iterations with $250$ discarded as burn-in, and a truncated-exponential prior for $\log_{10}p$ on $[-5,-1.5]$.
+
+The two surrogates give essentially the same accuracy, and both reproduce exact ABC at a small fraction of its cost (Tables~\ref{tab:main1D} and \ref{tab:time}). This is expected for a smooth one-dimensional response, where a GP is already close to optimal. Coverage is similar across the three methods, with DNN-ABC slightly lower on average (\soneDnnCovMean, against \soneGpsCovMean\ for GPS-ABC and \soneAbcCovMean\ for exact ABC). The credible intervals of DNN-ABC are shorter than those of GPS-ABC, but part of this difference reflects the lower coverage rather than a gain in precision. All three methods fall below the nominal level when only $J=10$ cultures are observed.
+\par}
+{\color{newgreen}
+\begin{table*}[t]
 \centering
-\caption{Architecture search on held-out design points, five seeds each
-(mean $\pm$ s.d.). Accuracy is test MSE as a multiple of the irreducible noise
-floor ($1.0$ is perfect); coverage is of the conformal-calibrated $95\%$ interval;
-AUC is of the zero head. Latency is a single query; the last column is a batch of
-$10^5$. The chosen model is in bold. The GP baseline models $\log_{10}\bar d$ on
-nonzero rows only.}
-\label{tab:arch4D}
+\caption{\gr{Simulation study I: mean squared error of $\hat p$ and coverage of the $95\%$ credible interval over $\soneR$ replicates}}
+\label{tab:main1D}
+\resizebox{\textwidth}{!}{\input{tables/tab_main_1d}}
+\end{table*}
+\par}
+
+{\color{newgreen}
+\subsection{Simulation study II: piecewise-constant mutation rate}
+\label{sec:sim3D}
+\label{sec:groundtruth3D}
+The mutation probability is now a step function of time,
+\par}
+\begin{equation}
+p(t) \;=\;
+\begin{cases}
+p_1, & 0 < t \le \tau,\\[2pt]
+p_2, & \tau < t \le t_p,
+\end{cases}
+\label{eq:twostage}
+\end{equation}
+{\color{newgreen}
+with an unknown transition time $\tau$, and mutants grow at $\delta$ times the rate of non-mutants. This setting reflects mutagenesis under sub-inhibitory antibiotic stress, where a recovery step before plating produces two mutation regimes. The parameter is $\theta=(\log_{10}p_1,\log_{10}p_2,\tau,\log_{10}\delta)$, with $t_p=20$, $J=100$, $p_1,p_2\in[10^{-11},10^{-7}]$, $\tau\in[0.1,19.9]$ and $\delta\in[0.5,2]$. The surrogate is trained on $10{,}000$ Latin-hypercube design points with five replicates each. We consider two truth cases with $p_1=10^{-9}$, $\tau=14$ and $\delta=0.8$, where $p_2=10^{-8}$ (case~1) or $5\times10^{-8}$ (case~2). GPS-ABC is run with the original authors' code and settings, starting from $1{,}500$ design points; because one of its chains takes hours, the two methods are compared on the same first twenty data sets of each case, with GPS-ABC chains of $2{,}000$ iterations. Further settings are listed in Online Resource~1.
+
+\noindent\textbf{Surrogate accuracy.} On held-out design points the network's error is at the level of the simulator's own replicate noise, whereas a GP fitted to $1{,}500$ points has an error about $1.45$ times that level. The advantage is not only due to the larger design: a network trained on $1{,}500$ points performs nearly as well as one trained on $10{,}000$.
+
+\noindent\textbf{Estimation accuracy.} For $p_2$, the parameter about which the data are most informative, the two methods are equally accurate, and DNN-ABC gives shorter intervals that still cover the truth at the nominal rate (Table~\ref{tab:main4D}). GPS-ABC is more accurate for $\delta$. The two features carry little information about $p_1$ and $\tau$, so for both methods the intervals of these parameters span most of the prior range. Over all $100$ data sets per case, the coverage of DNN-ABC is at least $0.96$ for every parameter.
+\par}
+{\color{newgreen}
+To check calibration beyond two fixed truths, we also drew $500$ parameter values from the prior, simulated one data set for each, and computed how often the $95\%$ interval contains the truth: the coverage is $\pissimLogPOneCovNineFiveAll$, $\pissimLogPTwoCovNineFiveAll$, $\pissimTauCovNineFiveAll$ and $\pissimLogDeltaCovNineFiveAll$ for the four parameters, all close to the nominal level.
+\par}
+{\color{newgreen}
+\begin{table*}[t]
+\centering
+\caption{\gr{Simulation study II: accuracy and coverage on the same twenty data sets per case. RMSE is of the posterior median; rates and $\delta$ are on the $\log_{10}$ scale}}
+\label{tab:main4D}
 \small
-\footnotesize\setlength{\tabcolsep}{3pt}
-\input{tables/tab_arch_4d}
+\resizebox{\textwidth}{!}{\input{tables/tab_main_4d}}
 \end{table*}
-
-\subsection{The inference methods}
-\label{sec:methods2}
-
-\noindent\textbf{GPS-ABC.} We run the original authors' MATLAB implementation
-(\texttt{ABC\_mu2a.m} with their GP code), on our observed data, with
-the paper's settings: $\xi=0.3$, $\epsilon=10^{-8}$, $M=100$ draws per
-acceptance decision, ten new design points added at each refinement, $20{,}000$
-draws and $5{,}000$ burn-in, an initial design of $1{,}500$ points with five
-replicates each. One change was needed to run the box of the paper:
-the released \texttt{mut\_bMBP\_rev.m} draws the number of cells as the sum of
-\texttt{geornd} over a vector with one entry per founder, which in the second
-stage means about $e^{\tau}$ entries, up to $4\times10^{8}$ at $\tau=19.9$, and
-the MATLAB workers run out of memory. A sum of $Z_0$ independent geometric
-variables is negative binomial, so we replace that line by a single
-\texttt{nbinrnd} call; the distribution is identical and the original file is
-left untouched.
-
-\noindent\textbf{DNN-ABC.} The sampler is the same Metropolis--Hastings algorithm
-with the same priors and proposal family, with the Gaussian process replaced by
-the trained network. There is no refinement step, since the network is trained
-once, and no Monte Carlo draws from the surrogate, so the acceptance
-decision uses the predictive density directly. The paper's step widths
-$(0.8,3.5,3.5,4)$ are given without their order; applied to the sharper
-network likelihood, they accept only a few per cent of proposals, against the
-paper's stated target of $20$--$40\%$ \citep{roberts2001}. We therefore multiply them by a single
-factor chosen on a pilot run (first six data sets of each case) to bring
-acceptance into that range.
-
-\noindent\textbf{NPE, and why it is here.} An amortized neural posterior estimator
-learns $p(\theta\mid\bar d,s)$ directly from simulator draws
-\citep{papamakarios2016,greenberg2019}, here with \texttt{sbi}
-\citep{tejerocantero2020}. We include it for three reasons, each of which bears on a claim of the paper. First, it
-tests, with the same simulations, what the other two methods add on top of them. In one
-dimension there is little to gain by skipping the sampler; in four, the
-alternative to a surrogate inside an MCMC kernel is to learn the posterior
-itself, and the question is whether the sampler, and the surrogate's variance
-model, are needed at all. NPE uses exactly the DNN-ABC training data, the same
-two features and the same design-point split, so any difference is the
-method, not the data. Second, it needs no chain, no acceptance step and no $\epsilon$, so it
-separates errors that come from the surrogate's variance model from errors that
-come from the kernel and sampler; this is what lets Section~\ref{sec:sim3D_sbc} attribute
-DNN-ABC's overconfidence to the Markov chain rather than to the surrogate: the same surrogate posterior, sampled exactly, is calibrated. Third, it is amortized: after training it returns
-independent posterior draws for a new data set in about four seconds, which none of GPS-ABC,
-DNN-ABC and exact ABC-MCMC can, so it shows what is gained, and what is paid
-(about six hours of training), by amortizing. Because it conditions on the same two
-features, it also gives a reference for how much the pair $(\bar d,s)$ can identify, which
-is what supports the identifiability claim as a property of the statistic and not of either method. We
-train on the rows with $\bar d>0$ only. The population minimizer of the NPE
-objective is $p(\theta\mid x)$ at every $x$ in the support of the training data,
-whatever its marginal, so discarding the rows where $\log_{10}\bar d$ is undefined
-leaves the posterior at any observed $\bar d>0$ unchanged; every observed data set
-here has $\bar d>0$. The prior is uniform on the box, to which the paper's
-$\mathrm{TN}(\cdot,20)$ priors are flat to within a few per cent.
-
-\noindent\textbf{Which NPE.} Recent work offers many variants, and we chose candidates by whether they answer the question of this study: an amortized
-posterior from the same simulations and the same two features. Seven were trained on the same rows and the same design-point split
-(Online Resource~1, Table~S9): the mixture-density network of the original NPE \citep{papamakarios2016}; a masked autoregressive flow
-\citep{papamakarios2017} and a neural spline flow \citep{durkan2019}, the workhorses of \texttt{sbi}; flow-matching posterior estimation
-\citep{wildberger2023}; neural posterior score estimation, a conditional diffusion model \citep{sharrock2024}; and the affine and spline
-coupling flows of BayesFlow \citep{radev2022,radev2023bayesflow}. We left out variants that answer a different question. Sequential methods
-(SNPE-C, truncated SNPE; \citealp{greenberg2019,deistler2022}; surveyed by \citealp{peng2026}) concentrate the simulations on one observed data set, which defeats the amortized
-calibration over hundreds of data sets used here. Robust NPE \citep{ward2022} addresses misspecified simulators,
-and ours generates the data. Multifidelity NPE \citep{krouglova2026} needs a cheap low-fidelity simulator, which this model does not have. Generalized-Bayes estimators that target tempered posteriors do not apply, since we want the posterior at $\beta=1$.
-We select by the mean held-out $\log q(\theta\mid x)$ on $\pnpecNsfNDesigns$ unseen design points, never on the observed data. This is a proper scoring rule: the expected log density
-that an estimator assigns to the true parameter equals, up to a constant that does not depend on the estimator, minus the Kullback--Leibler divergence from the true posterior,
-so a higher value is a closer posterior. Every density is renormalized to the prior box, so that none is favored by probability mass outside it. Each candidate was trained with $\pnpecNsfNSeeds$ seeds, and we report means. The \texttt{sbi} neural spline flow
-is best ($\pnpecNsfHeldoutLogq$, seed standard deviation $\pnpecNsfHeldoutLogqSd$), then the masked autoregressive flow ($\pnpecMafHeldoutLogq$), the mixture-density network ($\pnpecMdnHeldoutLogq$), the affine BayesFlow flow
-($\pnpecBfAffineHeldoutLogq$), flow matching ($\pnpecFmpeHeldoutLogq$), the spline BayesFlow flow ($\pnpecBfSplineHeldoutLogq$) and score-based estimation ($\pnpecNpseHeldoutLogq$). The first two are not separated: the lead of the neural spline
-flow over the masked autoregressive flow is $\pnpecNsfLeadOverMaf$ nats on average, smaller than the seed standard deviation, and it is ahead in $\pnpecNsfSeedsNsfBeatsMaf$ of $\pnpecNsfNSeeds$ seeds. Both are $\pnpecNsfLeadOverThird$ nats or
-more ahead of the rest, which are not separated from each other. Calibration breaks the tie (Table~S9). The neural spline flow has the highest mean coverage of the $95\%$ interval ($\pnpecNsfMeanCovNineFive$,
-against $\pnpecMafMeanCovNineFive$ for the masked autoregressive flow), and it is the only candidate for which the rank-uniformity test is never rejected for $\log_{10}p_2$ or $\log_{10}\delta$ in any seed at the
-$5\%$ level (its smallest $p$-values are $0.67$ and $0.44$), while the masked autoregressive flow, flow matching and the spline BayesFlow flow each fall below $0.05$ in one seed (to $0.012$, $0.012$ and $0.044$). For the weakly identified $\log_{10}p_1$ the test is rejected in at least one seed for every candidate. Flow matching and score-based estimation need
-$\pnpecFmpeSampleSFiveZeroZeroDraws$ and $\pnpecNpseSampleSFiveZeroZeroDraws$ seconds for $500$ draws, against $\pnpecNsfSampleSFiveZeroZeroDraws$ for a flow, so amortization loses its point for them; the
-masked autoregressive flow and the mixture-density network are as cheap as the neural spline flow, so cost does not separate those three. We therefore use the neural spline flow
-throughout. The NPE results reported in this paper (the comparisons with GPS-ABC and DNN-ABC, the calibration over prior draws, and the variants with a zero indicator and richer summaries)
-were produced with this estimator, which an earlier run had already preferred to the mixture-density network on the same criterion; the seven-way comparison was run afterwards, on a
-fresh training run, as a check on that choice, which is why the log-probabilities here differ slightly from those of the earlier run. Training times are not compared, because the runs shared one machine and some were interrupted.
-
-\subsection{Surrogate fit and calibration}
-\label{sec:sim3D_fit}
-
-Table~\ref{tab:arch4D} compares the twelve architectures on held-out design points.
-Nine of the twelve reach the data's noise floor on both features, with test
-mean-squared error between $0.91$ and $1.02$ times the floor estimated from replicate scatter
-(a ratio just below one is estimation error in the floor, not a better-than-perfect
-fit). Only the two smallest networks, with $437$ and $773$ parameters, are clearly short of it
-($1.13$--$1.15$ on $\log_{10}\bar d$), and beyond about $2{,}500$ parameters
-capacity buys nothing measurable: an MLP with $2{,}565$ parameters and one with
-$42{,}757$ are within about five per cent of each other. The residual networks add no accuracy
-over plain MLPs. Coverage of the conformal-calibrated $95\%$ interval is between
-$0.938$ and $0.945$ for every architecture, and the zero head ranks datasets with
-$\bar d=0$ against $\bar d>0$ almost perfectly (AUC $0.9975$--$0.9979$ for all twelve).
-
-The selection rule picks the $3\times128$ residual network: it has the best mean validation loss
-($-3.342$, standard error $0.002$) and the next best, a $4\times64$ MLP, is $0.0045$ worse,
-so no other model is within one standard error of it and the cheaper-model clause does not apply. We do not read this as a verdict on residual
-networks. Three plain MLPs of $13{,}000$--$43{,}000$ parameters are within $0.02$ in
-validation loss and two to six times faster on large batches, and nothing in what follows
-depends on the choice. On held-out designs the selected network has test error
-$0.934$ and $0.938$ times the floor on $\log_{10}\bar d$ and $\log_{10}s$, coverage
-$0.943$ and $0.954$ after the split-conformal scale factors ($0.989$ and $1.034$, so the variance
-heads were already nearly calibrated), and zero-head log-loss $0.054$.
-
-The Gaussian-process baseline of GPS-ABC, fit to the original design size of $1{,}500$ points, is $1.45$ times the
-floor on $\log_{10}\bar d$ alone ($2.37$ at $300$ points), with $0.915$ coverage of its nominal-$95\%$
-interval ($0.914$), and it has no way to represent the $30\%$ of datasets with $\bar d=0$. The network is at $0.93$
-times the floor, and at $0.96$ when trained on the same $1{,}500$ design points. This
-baseline is a diagnostic of the surrogate, not a re-run of GPS-ABC; the latter, with the
-authors' own code and its refinement step, is reported in Section~\ref{sec:gps}.
-
-\subsection{Is it the data or the model?}
-\label{sec:matched}
-
-The neural surrogate is trained on $10{,}000$ design points and GPS-ABC starts from
-$1{,}500$, so a gain over GPS-ABC could come from the surrogate or simply from more
-simulation. We separate the two by training the chosen network on only the first $1{,}500$ design points
-of the training split (the original design size), with every other part of the pipeline unchanged. It
-is $0.964$ and $0.982$ times the floor on the two features, with coverage $0.946$ and zero-head AUC $0.998$,
-against $0.934$, $0.938$, $0.943$ and $0.998$ for the full-data network, and its
-ABC-MCMC posteriors are close to those of the full-data network (Table~\ref{tab:rec4D}, rows ``DNN-ABC (1,500)''; for example the RMSE of $\log_{10}p_2$ is
-$0.077$ against $0.078$ in case~1 and $0.086$ against $0.088$ in case~2). The extra training data
-buys almost nothing here, which means that any difference from GPS-ABC at the same
-design size cannot be attributed to the amount of simulation.
-
-\subsection{Parameter recovery}
-\label{sec:sim3D_abc}
-
-Each method is applied to $100$ observed data sets per truth case. Table~\ref{tab:rec4D}
-reports, per parameter, the RMSE of the posterior median against the truth (on
-the $\log_{10}$ scale for $p_1,p_2,\delta$), the mean length of the $95\%$ credible interval, its
-coverage of the truth, and the cost per dataset; Figure~\ref{fig:rec4D} shows how much of
-the prior range each method's interval spans.
-
-\begin{table*}[!t]
+\par}
+{\color{newgreen}
+\noindent\textbf{Posterior shape.} Figure~\ref{fig:pairs} shows the pairwise joint posterior densities of DNN-ABC for one data set from each case. The posterior concentrates sharply in $p_2$ and, more loosely, in $\delta$, while it remains diffuse in $p_1$ and $\tau$.
+\begin{figure}[!htb]
 \centering
-\caption{Study II: recovery of $(\log_{10}p_1,\log_{10}p_2,\tau,\log_{10}\delta)$ from $100$ observed data sets per case.
-RMSE is of the posterior median; interval length is the mean $95\%$ interval length
-(prior ranges: $4$, $4$, $19.8$ and $0.60$); the last column is the cost per dataset,
-for NPE the sampling time only (training took $5.6$\,h once; DNN-ABC training takes minutes).
-Truth: $p_1=10^{-9}$, $\tau=14$, $\delta=0.8$; case~1 $p_2=10^{-8}$, case~2 $p_2=5\times10^{-8}$.
-Case labels are in the first column.}
-\label{tab:rec4D}
-\scriptsize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{3pt}
-\input{tables/tab_recovery_4d}
-\end{table*}
-
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\linewidth]{4D/figures/fig_recovery_4d.pdf}
-\caption{Study II: mean $95\%$ interval length as a fraction of the prior range, with standard errors over data sets (top), and intervals for $\log_{10}p_2$ and $\log_{10}\delta$ on the first twenty data sets of each case, dashed line at the truth (bottom)}
-\label{fig:rec4D}
+\includegraphics[width=0.78\linewidth]{4D/figures/fig_pairs_4d.pdf}
+\caption{\gr{Simulation study II: pairwise joint posterior densities from DNN-ABC for one data set of case~1 (upper two rows) and case~2 (lower two rows); the cross marks the true value}}
+\label{fig:pairs}
 \end{figure}
 
-The data identify two parameters and not the other two. The $95\%$ interval for $\log_{10}p_2$ covers about $10$--$15\%$ of its prior range for the neural methods ($40\%$ and $25\%$ in the two cases for GPS-ABC) and that for $\log_{10}\delta$ about $70\%$; those for $\log_{10}p_1$
-and $\tau$ cover $94\%$ and $92\%$, which is to say the prior. Posterior medians
-for $p_1$ and $\tau$ sit near the prior's center, so their RMSE says more about where the truth
-lies in the box than about the method: the $p_1$ truth is at the center of its box, so its RMSE is
-small ($0.08$--$0.32$ in $\log_{10}$ units across methods, the larger values being GPS-ABC's) for any method that returns the prior, while the $\tau$ truth is $4$ units from the center and its RMSE is $2.3$--$4.6$ across methods. This is the
-asymmetry of \citeauthor{lu2023}'s Figures~3--4, with multimodal $p_1$ and $\tau$ marginals, and it
-is set by what the pair $(\bar d,s)$ carries, not by the method.
-
-\subsection{Cost}
-\label{sec:cost}
-
-A DNN-ABC chain of $35{,}000$ iterations ($10{,}000$ for adapting the proposal \citep{haario2001} and $5{,}000$ of burn-in, both discarded, then
-$20{,}000$ retained) takes about $40$ seconds on one core; training the surrogate
-takes about ten minutes. NPE, once trained, returns $20{,}000$ independent draws for a new data set in about four
-seconds, but training the neural spline flow took $5.6$ hours on the shared server
-(in the first two-way selection, on up to $1{,}000$ held-out design points, the mixture-density alternative took $49$ minutes and had the lower held-out log-probability, $-1.734$ against $-1.678$; the later seven-candidate comparison of Section~\ref{sec:methods2}, with three seeds and $300$ held-out design points, gives $-1.665$ against $-1.567$).
-
-A $20{,}000$-iteration GPS-ABC chain is a different order of cost: it took \gtrCaseTwoHours{} hours (case 2) and \gtrCaseOneHours{} hours (case 1), about $5{,}500$ and $14{,}000$ times the $40$ seconds of a DNN-ABC chain, and the truncated $2{,}000$-iteration chains used in the comparison below averaged $10.2$ hours, about $900$ times as much. These ratios are indicative. The two long chains are single runs, not averages over data sets; the timings are wall-clock on a shared server under load, in different languages (MATLAB on two cores, Python on one); and they compare one chain with one chain, so they leave out the one-off training cost of the neural methods (about ten minutes for the surrogate, $5.6$ hours for NPE).
-
-\subsection{Calibration over prior draws}
-\label{sec:sim3D_sbc}
-
-Coverage at a fixed truth cannot separate a calibrated posterior from an uninformative one: an
-interval that spans the prior covers any truth, and in Table~\ref{tab:rec4D} the intervals for $p_1$
-and $\tau$ nearly do. We therefore evaluate calibration by simulation-based calibration (SBC) \citep{cook2006,talts2018,modrak2025}, which \citet{reiser2025} extend to two-step surrogate-based inference; prior-draw SBC asks whether inference works across data sets plausible under the prior, whereas posterior SBC \citep{sailynoja2026} validates it conditional on one observed data set
-over truths drawn from the prior. For each of $K=500$ truths drawn uniformly from the box we simulate a data set of
-$J=100$ cultures, compute each method's posterior and record the rank of the truth among $1{,}000$ posterior
-draws; a calibrated posterior gives uniform ranks and central intervals with their nominal coverage,
-whatever the identifiability. We also report posterior contraction, the share of prior
-variance removed, $1-\overline{\mathrm{Var}}_{\mathrm{post}}/\mathrm{Var}_{\mathrm{prior}}$.
-NPE is trained on data sets with $\bar d>0$ and so can only be scored on those ($364$ of the $500$);
-ranks are uniform conditionally on any event defined by the data if the posterior is correct, so the
-restriction is valid, and we score DNN-ABC on the same $364$. GPS-ABC is not included: it would need
-hundreds of chains, each of which takes hours to days (Section~\ref{sec:gps}).
-
-\begin{table*}[!t]
-\centering
-\caption{Simulation-based calibration over $500$ prior draws ($364$ with $\bar d>0$; binomial s.e.\ of a coverage
-near $0.95$ is $0.011$). Coverage is of central $50$, $90$ and $95\%$ intervals; the rank $p$-value is of a
-$\chi^2$ test of uniformity on ten bins (a graphical alternative is the empirical-CDF (ECDF) difference test of \citealp{sailynoja2022}); contraction is the share of prior variance removed.}
-\label{tab:sbc4D}
-\small
-\input{tables/tab_sbc_4d}
-\end{table*}
-
-Table~\ref{tab:sbc4D} separates two things that the fixed-truth coverage runs together. NPE is the best calibrated method overall: its $95\%$ intervals cover $0.942$, $0.964$, $0.948$ and $0.942$ of the truths for
-$\log_{10}p_1$, $\log_{10}p_2$, $\tau$ and $\log_{10}\delta$, all within about $1.3$ standard errors of nominal, and
-its ranks are uniform at the $2\%$ level in every cell but one: the rank test rejects for $\log_{10}p_2$ ($\chi^2$ $p=0.019$), where the intervals are conservative ($0.964$). The surrogate-in-MCMC methods are sharper and
-overconfident. DNN-ABC covers $0.885$ for $\log_{10}p_2$, nearly six standard errors short of $0.95$, and $0.909$ and
-$0.923$ for $\tau$ and $\log_{10}\delta$. It removes $0.98$ of the prior variance of $\log_{10}p_2$ against $0.87$ for NPE, which is where
-the extra sharpness, and the miscalibration, come from; and for $\tau$ it removes $0.14$ of the prior variance where NPE removes
-none ($-0.01$), so that part of what it learns about $\tau$ is not in the data. Modeling the correlation of the two features
-makes the ranks more uniform ($\chi^2$ $p=0.51$ for $\log_{10}p_2$ and $0.98$ for $\log_{10}\delta$, against $0.17$ and $0.04$),
-and removes more variance of $\log_{10}\delta$ ($0.63$ against $0.58$, and $0.62$ for NPE), but does not restore nominal
-coverage ($0.896$, $0.901$ and $0.901$ for $\log_{10}p_2$, $\tau$ and $\log_{10}\delta$). The independence assumption inherited from GPS-ABC is therefore not the main
-reason for the overconfidence. Section~\ref{sec:diagnose} traces it to the Markov chain, which misses a tail of $\log_{10}p_2$ that exact sampling of the same surrogate recovers.
-Rank histograms are in Online Resource 1, Figure~S1.
-
-
-\subsection{Comparison with GPS-ABC}
-\label{sec:gps}
-
-\noindent\textbf{Full-length chains.} The comparison rests on the original sampler at its original length. We ran the original authors' MATLAB GPS-ABC, with the settings of Online Resource 1, Table~S4, on the first data set of each case for the full $20{,}000$ iterations (the first $5{,}000$ discarded, the paper's burn-in), which took \gtrCaseTwoHours{} hours (case 2) and \gtrCaseOneHours{} hours (case 1) of wall-clock time on two cores of a shared server: the Gaussian process is refit, and grows by ten design points, whenever an accept/reject decision is uncertain, so the cost per iteration rises as the chain runs. Table~\ref{tab:gpsfull} sets the retained draws beside DNN-ABC and NPE on the same data sets and the synthetic-likelihood reference of Section~\ref{sec:oracle}. In both cases the GPS-ABC $95\%$ interval for $\log_{10}p_2$ covers the truth, and it is $\glcCaseOneLogPTwoLenRatioDnn$ (case 1) and $\glcCaseTwoLogPTwoLenRatioDnn$ (case 2) times as long as DNN-ABC's and $\glcCaseOneLogPTwoLenRatioNpe$ and $\glcCaseTwoLogPTwoLenRatioNpe$ times as long as NPE's; the Wasserstein distance from the DNN-ABC posterior for $\log_{10}p_2$ to GPS-ABC's is $\glcCaseOneLogPTwoWassDnn$ and $\glcCaseTwoLogPTwoWassDnn$ in $\log_{10}$ units. For $\log_{10}p_1$ and $\tau$ every method returns essentially the prior, and the medians of $\tau$ sit two to four units from the truth for all of them, as expected for a parameter the data do not identify. These are single data sets, so they show how large the differences between the posteriors are and not their sampling variability.
-
-\begin{table*}[!t]
-\centering
-\caption{Study II at the original length: posterior median (and $95\%$ interval length) on the first data set of each case. GPS-ABC ran for $20{,}000$ iterations (first $5{,}000$ discarded); DNN-ABC and NPE are the draws used throughout, and the reference is the synthetic-likelihood sampler of Section~\ref{sec:oracle}. Units are $\log_{10}$ for the rates; an asterisk marks a $95\%$ interval that misses the truth}
-\label{tab:gpsfull}
-\small
-\input{tables/tab_gps_full_4d}
-\end{table*}
-
-\noindent\textbf{Breadth: twenty data sets at $2{,}000$ iterations.} One data set per case cannot give an error rate, and full-length chains on twenty data sets per case would take about $1{,}200$ and $3{,}200$ chain-hours. We therefore also ran the original sampler on the first twenty of the $100$ observed data sets of each case, so that every comparison with it is paired, truncated at its first $2{,}000$ iterations (the first $500$ discarded, the paper's burn-in fraction). A chain took between $2.0$ and $46$ hours for those iterations, $10.2$ hours on average (on two cores of a shared $32$-core server); a DNN-ABC chain of $35{,}000$ iterations takes about $40$ seconds.
-
-The full-length chains also measure what truncation costs. Against the same chain truncated at $2{,}000$ iterations, the
-$95\%$ interval for $\log_{10}p_2$ changed in length by a factor of $\gtrCaseOneLogPTwoLengthRatio$ (case 1) and $\gtrCaseTwoLogPTwoLengthRatio$ (case 2), and that for
-$\log_{10}\delta$ by $\gtrCaseOneLogDeltaLengthRatio$ and $\gtrCaseTwoLogDeltaLengthRatio$; the medians of $\log_{10}p_2$ moved by $\gtrCaseOneLogPTwoMedianShift$ and
-$\gtrCaseTwoLogPTwoMedianShift$, and every interval, at both lengths, covers the truth. The median of the unidentified $\tau$ moved by $\gtrCaseOneTauMedianShift$ and
-$\gtrCaseTwoTauMedianShift$ within an interval about $18$ units wide. Truncation therefore does not change the reading of the comparison with the neural methods, whose $p_2$ intervals are $2.0$ to $3.7$
-times shorter than the truncated chains' and $\glcCaseTwoLogPTwoLenRatioDnn$ to $\glcCaseOneLogPTwoLenRatioDnn$ times shorter than the full-length chains' (Table~\ref{tab:gpsfull}); the full-length evidence is one data set per case.
-
-The long chains also show how well one GPS-ABC chain resolves its own interval. Over the retained $15{,}000$ draws the split $\hat R$ is at most $\glcCaseOneMaxRhat$ (case 1) and $\glcCaseTwoMaxRhat$ (case 2), but
-the effective sample size is only $\glcCaseOneLogPTwoEss$ and $\glcCaseTwoLogPTwoEss$ for $\log_{10}p_2$ and $\glcCaseOneTauEss$ and $\glcCaseTwoTauEss$ for $\tau$, and the length of the $95\%$ interval for
-$\log_{10}p_2$, computed on each quarter of the retained chain, ranges from $\glcCaseOneLogPTwoSegLenMin$ to $\glcCaseOneLogPTwoSegLenMax$ (case 1) and from $\glcCaseTwoLogPTwoSegLenMin$ to $\glcCaseTwoLogPTwoSegLenMax$ (case 2). The
-change in interval length on truncation is therefore within the Monte Carlo noise of a single chain, and the medians of $\tau$ drift between quarters of the chain, as expected for a parameter the data do not identify.
-Against the synthetic-likelihood reference of Section~\ref{sec:oracle} (this data set is one of the four on which it was run), the $20{,}000$-iteration $95\%$ interval for $\log_{10}p_2$ is $\glcCaseOneLogPTwoLenRatioOracle$ times as long in case 1 and
-$\glcCaseTwoLogPTwoLenRatioOracle$ times in case 2, and a difference in means (GPS-ABC minus reference) of $\glcCaseOneLogPTwoMeanDiffOracleSd$ and $\glcCaseTwoLogPTwoMeanDiffOracleSd$ reference standard deviations: a tail towards small $p_2$ that the reference does not have. This agrees with reading GPS-ABC as the conservative method, but it is one data set per case.
-
-\begin{table*}[!t]
-\centering
-\caption{Study II, paired comparison on the first twenty data sets of each case. GPS-ABC chains are analyzed at
-$2{,}000$ iterations with the first $500$ discarded; the last column is its wall-clock time for those $2{,}000$ iterations,
-and for the others the time per data set (NPE: sampling only). RMSE is of the posterior median, interval length is the mean $95\%$
-interval length on the $\log_{10}$ scale ($\tau$ in time units). Coverage of a single truth over twenty data sets takes values in steps of $0.05$.}
-\label{tab:recGPS}
-\scriptsize\renewcommand{\arraystretch}{0.92}\setlength{\tabcolsep}{3pt}
-\input{tables/tab_recovery_paired_4d}
-\end{table*}
-
-\noindent\textbf{Our GPS-ABC reproduces the published one.} Table~4 of \citet{lu2023}, averaged over $100$ replications, reports $95\%$
-intervals for $p_2$ of $[9.9\times10^{-10},2.5\times10^{-8}]$ in case~1 and $[1.1\times10^{-8},9.3\times10^{-8}]$ in case~2, that is
-$1.4$ and $0.94$ in $\log_{10}$ units, and for $\delta$ of $[0.52,1.76]$ and $[0.52,1.62]$, about $0.5$ in $\log_{10}$ units, with
-posterior medians close to the truth. Our runs of the same sampler give $1.60$ and $1.02$ for $p_2$ and $0.50$ and $0.42$
-for $\delta$, with errors of the median of $0.08$ and $0.09$ for $\log_{10}p_2$, within about fifteen per cent of the published lengths. Their interval for $\tau$ ($[4.8,17.8]$) is not comparable to ours
-because their released code ran it on $[4,18]$ and not on the paper's $[0.1,19.9]$ (Section~\ref{sec:groundtruth3D}).
-
-\noindent\textbf{Same accuracy for $p_2$, much shorter intervals.} Over the twenty truncated data sets, for $\log_{10}p_2$ the posterior medians of the three methods are about equally close to
-the truth (Table~\ref{tab:recGPS}): the RMSE is $0.078$ and $0.085$ for GPS-ABC in the two cases, $0.080$ and $0.082$ for DNN-ABC and $0.072$ and $0.071$
-for NPE, and with twenty data sets per case none of these differences is resolved (the $95\%$ bootstrap interval for each difference in RMSE includes zero). For $\log_{10}\delta$ GPS-ABC is
-more accurate: its RMSE is $0.033$ and $0.036$ against $0.060$ and $0.055$ for DNN-ABC and $0.059$ and $0.041$ for NPE, a difference that is resolved for DNN-ABC in both cases and for NPE in case~1. The intervals for $p_2$ differ. GPS-ABC's $95\%$ interval for $\log_{10}p_2$ is $1.60$ and $1.02$ long, against $0.43$ and $0.39$ for DNN-ABC
-($3.7$ and $2.6$ times longer) and $0.64$ and $0.50$ for NPE ($2.5$ and $2.0$ times). For $p_1$ and $\tau$, whose intervals are close to the prior for every method,
-the lengths agree, as they do for $\delta$ to within $0.1$. Distances between posteriors show the same thing: the Wasserstein distance from the DNN-ABC posterior for $\log_{10}p_2$ to the GPS-ABC posterior is
-$0.165$ and $0.130$ (NPE: $0.142$ and $0.110$), small beside GPS-ABC's own posterior standard deviation of $0.40$ and $0.28$, and for $\delta$ about $0.05$ against $0.14$ and $0.11$
-(Table~\ref{tab:fid4D}). The neural methods put their posteriors in the same place as GPS-ABC for $p_2$ and make them narrower.
-
-\begin{table}[!t]
-\centering
-\caption{Wasserstein distance of each posterior from the GPS-ABC posterior for the same data set, per parameter ($\log_{10}$ units for
-$p_1,p_2,\delta$; mean $\pm$ s.e.\ over twenty data sets).}
-\label{tab:fid4D}
-\small
-\scriptsize\setlength{\tabcolsep}{2pt}
-\input{tables/tab_fidelity_4d}
-\end{table}
-
-\noindent\textbf{How to read the extra width.} GPS-ABC's wider interval is a loss of precision, not accuracy. Its surrogate carries the Gaussian-process error
-($1.45$ times the noise floor at the original design size, on $\log_{10}\bar d$ alone) into the acceptance step, which inflates the posterior. Whether that inflation is warranted cannot be tested
-directly, since calibrating GPS-ABC over prior draws would need hundreds of chains. The calibrated method, NPE, lies between the two ($0.64$ and $0.50$), and the simulation-based
-calibration above shows that DNN-ABC's shorter intervals are too short (Table~\ref{tab:sbc4D}; $0.885$ coverage for $p_2$); so the honest reading is that GPS-ABC is conservative, DNN-ABC is sharp and overconfident, and NPE is closest to calibrated, with the neural methods costing seconds where a $20{,}000$-iteration GPS-ABC chain costs \gtrCaseTwoHours{} to \gtrCaseOneHours{} hours.
-
-
-% =============================================================================
-\subsection{An independent reference posterior}
-\label{sec:oracle}
-
-Interval length is only a virtue if the interval is right, and the three methods disagree about how wide it should be. We therefore
-built a reference that uses neither a Gaussian process nor a neural surrogate: synthetic-likelihood ABC-MCMC
-\citep{wood2010,price2018} with the fast simulator in the loop ($n_s=100$ simulated data sets of $J=100$ cultures at every proposal,
-the same priors, box and adaptive random walk as DNN-ABC, $12{,}000$ iterations of which $4{,}000$ are discarded). It was run on the first four data sets of each case. It is a reference, not the truth: it models
-the features $(\log_{10}\bar d,\log_{10}s)$ as bivariate Gaussian given $\theta$, an approximation that DNN-ABC shares and that the feature
-checks of Section~\ref{sec:diagnose} show to be imperfect for $\log_{10}s$. Its Monte Carlo floor, measured by splitting its own chain,
-is a Wasserstein distance of \ptwoMcFloorWOneLogPTwo\ for $\log_{10}p_2$.
-
-Table~\ref{tab:oracle} compares each method with it on the \ptwoSummaryDnnAbcLogPTwoN\ data sets. For $\log_{10}p_2$, the parameter the data identify,
-DNN-ABC is closest to the reference ($W_1=\ptwoSummaryDnnAbcLogPTwoWOne$, interval length $\ptwoSummaryDnnAbcLogPTwoLenRatio\times$ the reference's)
-and GPS-ABC is farthest: its $95\%$ interval is $\ptwoSummaryGpsAbcLogPTwoLenRatio\times$ as long and its mean is off by $\ptwoSummaryGpsAbcLogPTwoMeanDiffSd$ reference standard
-deviations, against $\ptwoSummaryDnnAbcLogPTwoMeanDiffSd$ for DNN-ABC. NPE is wider than the reference
-($\ptwoSummaryNpeLogPTwoLenRatio\times$), consistent with its lower contraction in Table~\ref{tab:sbc4D}. For the weakly identified $\log_{10}p_1$ and $\tau$ all three methods
-return essentially the prior-limited interval, so their lengths agree with the reference and say nothing about quality. The shorter GPS-ABC-versus-DNN-ABC intervals
-for $p_2$ are therefore not by themselves evidence of overconfidence relative to a likelihood-free reference; the overconfidence
-reported next is a property of the rank statistics over prior draws, which a reference on eight data sets cannot replace.
-Simulation-based calibration of GPS-ABC itself is infeasible: a chain of $2{,}000$ iterations takes about ten hours on this server, so $K=500$ prior draws would need roughly $3{,}500$ chain-hours.
-
-\begin{table*}[!t]
-\centering
-\caption{Study II: distance of each method's posterior from the synthetic-likelihood reference, $4$ data sets in each of the $2$ cases
-(means over data sets). $W_1$ is in parameter units ($\log_{10}$ units for the rates); GPS-ABC is analyzed at $2{,}000$ iterations.}
-\label{tab:oracle}
-\small
-\input{tables/tab_oracle_4d.tex}
-\end{table*}
-
-\subsection{Diagnosing the overconfidence}
-\label{sec:diagnose}
-
-The surrogate-based samplers are sharper than nominal for $\log_{10}p_2$ and $\log_{10}\delta$ (Table~\ref{tab:sbc4D}), and Section~\ref{sec:sim3D_sbc} could not say why.
-We separate two candidates, a misspecified surrogate density and the sampler, with three checks.
-The checks reuse the $500$ prior draws and data sets of Table~\ref{tab:sbc4D} but run the random-walk chain again, so their baseline differs from the table by Monte Carlo noise in the chain: it covers $\pbaseAllLogPTwoCovNineFive$ for $\log_{10}p_2$ over all $500$ data sets (the table's run: $0.902$) and $0.896$ over the $364$ with $\bar d>0$ (the table: $0.885$).
-
-\emph{Feature-level checks on held-out simulator output.} On the \pfcNTestNonzero\ held-out data sets with $\bar d>0$, the standardized residuals of
-$\log_{10}\bar d$ are close to Gaussian (skewness \pfcLogDbarSkew, excess kurtosis \pfcLogDbarExcessKurt, probability-integral-transform (PIT) Kolmogorov--Smirnov $p=\pfcLogDbarPitKsP$) but those of $\log_{10}s$ are
-not (skewness \pfcLogSSkew, excess kurtosis \pfcLogSExcessKurt, $p=\pfcLogSPitKsP$). The two residuals are correlated (\pfcJointCorr), and the nominal-$95\%$ joint ellipse of the
-independent-Gaussian predictive covers $\pfcJointMahalanobisCovZeroPtNineFive$ of held-out pairs ($\pfcJointMahalanobisCovZeroPtNineNine$ at the $99\%$ level). A Student-$t$
-predictive raises the held-out log-likelihood from \pfcValLoglikGauss\ to \pfcValLoglikT\ at $\nu=\pfcStudentTDf$, a modest departure from normality.
-
-\emph{Self-consistency SBC.} We drew the features from the surrogate's \emph{own} predictive density and reran the sampler. If the surrogate's
-density were the problem this check would come out calibrated, since the sampler then targets exactly the distribution that generated the data. It does not:
-coverage of the $95\%$ interval is $\pscAllLogPTwoCovNineFive$ for $\log_{10}p_2$ ($z=\pscAllLogPTwoZ$) and $\pscAllLogDeltaCovNineFive$ for $\log_{10}\delta$ ($z=\pscAllLogDeltaZ$), so the
-overconfidence is not explained by surrogate misspecification alone. Chains five times longer (effective sample sizes of about a thousand or more) leave it unchanged
-($\pblAllLogPTwoCovNineFive$ for $\log_{10}p_2$ on simulator data), so it is not a matter of chain length either.
-
-\emph{Exact sampling of the same posterior.} For a four-dimensional parameter and a surrogate that is cheap to evaluate, the posterior can be sampled without a Markov chain: draw $\pisselfN$ points from the uniform
-prior, weight them by the surrogate likelihood and the normal prior of the model (the surrogate's predictions do not depend on the data, so they are computed once), and read off weighted ranks
-(median effective sample size $\pisselfEssMedian$). On the self-generated features this is calibrated for all four parameters (coverage $\pisselfLogPOneCovNineFiveAll$, $\pisselfLogPTwoCovNineFiveAll$,
-$\pisselfTauCovNineFiveAll$, $\pisselfLogDeltaCovNineFiveAll$), and so it is on the simulator-generated data of the main comparison with the paper's correlated likelihood ($\pissimLogPOneCovNineFiveAll$,
-$\pissimLogPTwoCovNineFiveAll$, $\pissimTauCovNineFiveAll$, $\pissimLogDeltaCovNineFiveAll$; all $|z|\le\pissimLogPTwoZ$). The surrogate posterior, with its Gaussian predictive density, is therefore calibrated;
-the overconfidence belongs to the Markov chain. This is not what one would expect if neglecting the surrogate's own uncertainty were the cause \citep{reiser2025}: our network is used as a point estimate, as in their baseline that ignores that uncertainty, yet exact sampling of it is calibrated, consistent with the surrogate's epistemic error being small beside the replicate noise at $10{,}000$ design points. The exact posterior is also less sharp where the chain was too sharp: its contraction of $\log_{10}p_2$ is $\pissimContractionLogPTwo$ against $\pbaseContractionLogPTwo$ for the chain, and that of $\log_{10}\delta$ is $\pissimContractionLogDelta$ against $\pbaseContractionLogDelta$ (the contractions of $\log_{10}p_1$ and $\tau$ are $\pissimContractionLogPOne$ and $\pissimContractionTau$). Comparing the two data set by data set ($\pcmpNNonzero$ data sets with $\bar d>0$) shows how: the chain matches the exact posterior for $\log_{10}p_1$, $\tau$ and $\log_{10}\delta$ (median ratio of standard deviations
-$\pcmpLogPOneMedianSdRatioChainOverIs$, $\pcmpTauMedianSdRatioChainOverIs$, $\pcmpLogDeltaMedianSdRatioChainOverIs$) but misses a long tail of $\log_{10}p_2$ towards small values (median ratio
-$\pcmpLogPTwoMedianSdRatioChainOverIs$, below one half in $\pcmpShareOfNonzeroWithPTwoSdRatioBelowHalf$ of the data sets), which it does not reach even in chains five times as long.
-
-\emph{Repairs tested.} Each is scored by SBC on the same $500$ simulated data sets (Online Resource 1). Replacing the Gaussian predictive by a Student-$t$ with $\nu=\pfcStudentTDf$ changes nothing that matters
-($\log_{10}p_2$ coverage $\pstAllLogPTwoCovNineFive$ against $\pbaseAllLogPTwoCovNineFive$ for the original). Widening the kernel, adding a width $\epsilon$ to the predictive standard deviation, does raise coverage
-($\log_{10}p_2$: $\pepstAllLogPTwoCovNineFive$, $\pepsfAllLogPTwoCovNineFive$ and $\pepsAllLogPTwoCovNineFive$ for $\epsilon=0.02$, $0.05$, $0.1$) but only by blurring the likelihood, which costs contraction and makes
-the ranks non-uniform in $\log_{10}p_2$. Rank recalibration of the credible levels, fitted on one half of the data sets and scored on the other, brings coverage to $\prcLogPTwoCovAfterCrossFitted$ for $\log_{10}p_2$
-(from $\prcLogPTwoCovBefore$), but needs a nominal level of $\prcLogPTwoAdjustedLevel$ to do so, so it patches the symptom without explaining it. The repairs that restore nominal coverage with no loss of
-sharpness change the sampler and not the likelihood. Table~\ref{tab:repairs} scores three of them on the same $364$ data sets with $\bar d>0$. Exact importance resampling, described above, covers $0.95$ to $0.97$ for the four parameters. Hamiltonian Monte Carlo targets the same posterior with gradients of the network (the box is mapped to an unconstrained space, the step size is adapted by dual averaging and the mass matrix estimated during warm-up, with two chains per data set started at the random-walk start and at the center of the box); its $95\%$ coverage of $\log_{10}p_2$ is $\phmcDbarGtZeroLogPTwoCovNineFive$ and its contraction $\phmcContractionLogPTwo$, close to the exact sampler's. That is independent corroboration that the chain, not the surrogate, is at fault, with a caveat we do not resolve: the sampler logged $\phmcDivergentTransitionsTotal$ divergent transitions, in $\phmcDataSetsWithDivergences$ of the $500$ data sets, and its two chains disagree on the median of $\log_{10}p_2$ by more than $0.5$ for $\phmcChainGapOverZeroPtFive$ of them, so we do not recommend it. Finally, the trained NPE can serve as an importance proposal for the surrogate posterior: its draws are weighted by the surrogate likelihood times the prior, over the NPE density. The corrected posterior is calibrated for all four parameters and keeps the exact sampler's contraction ($\pnpeisNpeImportanceCorrectedLogPTwoContraction$ for $\log_{10}p_2$), using $20{,}000$ surrogate evaluations per data set instead of $2{,}000{,}000$. The weights are not always usable: the median effective sample size is $\pnpeisEssMedian$ of $20{,}000$, below $100$ for a share $\pnpeisEssFracBelowOneZeroZero$ of the data sets and below $1{,}000$ for $\pnpeisEssFracBelowOneZeroZeroZero$, and the rank test still rejects for $\log_{10}\delta$ ($p=\pnpeisNpeImportanceCorrectedLogDeltaChiTwoP$). We therefore report the Markov-chain results as they were and recommend importance resampling of the surrogate posterior when four parameters or fewer are inferred, and importance-corrected NPE when the dimension rules out a prior grid.
-
-\begin{table*}[!t]
-\centering
-\caption{Samplers for the same surrogate posterior, over the $364$ of $500$ prior draws with $\bar d>0$ (binomial s.e.\ of a coverage near $0.95$ is $0.011$; an asterisk marks a coverage more than two s.e.\ from $0.95$). Contraction is the share of prior variance removed. $^{\dagger}$ Divergent transitions in most data sets; see the text}
-\label{tab:repairs}
-\scriptsize\setlength{\tabcolsep}{3pt}
-\input{tables/tab_repairs_4d}
-\end{table*}
-
-\subsection{An error budget for the surrogate pipeline}
-\label{sec:errors}
-
-\citet{reiser2025} classify the errors of surrogate-based inference by type and by the step in which they arise: a training step, in which the surrogate is fitted to simulator output, and an inference step, in which it replaces the simulator.
-The aleatoric (irreducible) sources are the simulator's own noise and the surrogate's approximation error; the epistemic (reducible) one is the uncertainty in the surrogate's parameters given a finite training set. The inference step can propagate that last
-uncertainty or ignore it. Ignoring it (their ``Point'' method, which fits the surrogate once and uses it as if known) is expected to be overconfident unless the training set is large enough for the parameter uncertainty to collapse. DNN-ABC and GPS-ABC are both Point methods in this sense.
-Table~\ref{tab:errors} places each source of error we measured in this framework, with one addition that their taxonomy of statistical uncertainties does not contain: the computational error of the sampler.
-
-\begin{table*}[!t]
-\centering
-\caption{Error budget of the surrogate pipeline in the framework of \citet{reiser2025}. $\times$ floor is test mean-squared error as a multiple of the simulator's replicate noise (Section~\ref{sec:hurdle})}
-\label{tab:errors}
-\footnotesize
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{p{2.9cm}p{2.2cm}p{4.6cm}p{4.2cm}p{3.1cm}}
-\toprule
-Source & Type & Evidence in this paper & Size & Treatment \\
-\midrule
-Simulator noise & aleatoric & replicate-to-replicate scatter of $(\log_{10}\bar d,\log_{10}s)$ at a fixed $\theta$ & the noise floor of Table~\ref{tab:arch4D} & irreducible; modeled by the variance heads \\
-Surrogate approximation error & aleatoric & misfit of the surrogate to the simulator's mean and variance (Section~\ref{sec:sim3D_fit}) & network $0.93\times$ floor; GP $1.45\times$ ($1{,}500$ points), $2.4\times$ ($300$) & variance heads and split-conformal scale ($0.99$, $1.03$) \\
-Surrogate-parameter uncertainty & epistemic (aleatoric once in the inference step) & finite training set: network on $1{,}500$ against $10{,}000$ design points (Section~\ref{sec:matched}) & $0.03$ and $0.04$ floor units worse; posteriors close; seed spread $\pm0.004$; ensemble of $\pensMembers$ leaves calibration unchanged (below) & Point in the main comparison; propagated in an ensemble test \\
-Likelihood form & part of approximation error & Gaussian, independent features (Section~\ref{sec:diagnose}) & $\log_{10}s$ not Gaussian; residual correlation $0.35$ & Student-$t$ and correlation head tested; coverage barely moves \\
-ABC kernel width $\epsilon$ & approximation of the target & width added to the predictive standard deviation (Section~\ref{sec:diagnose}) & raises coverage only by blurring the likelihood & kept at the paper's value \\
-Measurement model & aleatoric, inference step & data are drawn from the same simulator & not tested; no real data & stated as a limitation \\
-Sampler & computational & random-walk chain against exact importance resampling of the same posterior (Section~\ref{sec:diagnose}) & $95\%$ coverage of $\log_{10}p_2$: $\pbaseAllLogPTwoCovNineFive$ (chain) against $\pissimLogPTwoCovNineFiveAll$ (exact) & repaired by exact sampling \\
-Summary statistic & information loss & $(\bar d,s)$ identify $p_2$ and $\delta$ only (Section~\ref{sec:sim3D_identifiability}) & contraction of $\tau$: $\psevenBaseTauContraction$, $\psevenExtrasTauContraction$ with six extra statistics & reported; main comparison keeps $(\bar d,s)$ \\
-\bottomrule
-\end{tabular}}
-\end{table*}
-
-Three readings follow. First, the aleatoric part of the surrogate is at the floor for the network and well above it for the Gaussian process: the GP's extra error, not the network's, is what GPS-ABC carries into its acceptance step.
-Second, the epistemic part is small. A network trained on $1{,}500$ design points is within $0.03$ to $0.04$ floor units of one trained on $10{,}000$ and gives close posteriors, so a Point method should be close to calibrated by the argument of \citet{reiser2025}, and exact sampling of it is.
-Third, the overconfidence we measure therefore sits in neither of their categories but in the sampler, which is why exact sampling repairs it. One caveat limits that reading: our calibration check holds the trained surrogate fixed, whereas \citet{reiser2025} refit the surrogate for each
-replication and so also test the epistemic term. We therefore tested it. We trained $\pensMembers$ networks of the deployed architecture, each on a bootstrap resample of the training design points with its own seed, to stand for the posterior over the surrogate's parameters, and averaged the surrogate likelihood over them, either as the mean likelihood or as the geometric mean. Each version is sampled exactly, by importance resampling, so the sampler cannot be the cause of any miscalibration, and scored on the same $\pensK$ prior draws (Table~\ref{tab:epist}). Propagating the surrogate's own uncertainty changes nothing that matters: the coverage of $\log_{10}p_2$ is $\pensScoresELikEnsembleMeanLikelihoodDbarGtZeroLogPTwoCovNineFive$ with the mean likelihood and $\pensScoresELoglikEnsembleMeanLogLikelihoodDbarGtZeroLogPTwoCovNineFive$ with the geometric mean, against $\pensScoresSingleDeployedDbarGtZeroLogPTwoCovNineFive$ for the deployed network, and its contraction moves from $\pensScoresSingleDeployedDbarGtZeroLogPTwoContraction$ to $\pensScoresELikEnsembleMeanLikelihoodDbarGtZeroLogPTwoContraction$. The ranks of $\log_{10}\delta$ are slightly non-uniform for the deployed network and the ensemble alike, and those of $\log_{10}p_2$ for the ensembles, with intervals on the conservative side. The epistemic term, as an ensemble of this kind measures it, is therefore small beside the replicate noise, which agrees with the $1{,}500$-versus-$10{,}000$ design-point comparison, and the overconfidence of the chain is not an epistemic effect. A bootstrap ensemble samples only part of the epistemic uncertainty (resampling of the design and initialization, not architecture or hyperparameters), so this bounds the effect for this surrogate and does not replace a full Bayesian treatment.
-
-\begin{table*}[!t]
-\centering
-\caption{Does propagating the surrogate's own uncertainty change calibration? Exact importance resampling of the surrogate posterior over the $364$ data sets with $\bar d>0$ (an asterisk marks a coverage more than two standard errors from $0.95$); contraction is of $\log_{10}p_2$; ESS is the median effective sample size of the $2{,}000{,}000$ prior draws}
-\label{tab:epist}
-\scriptsize\setlength{\tabcolsep}{3pt}
-\input{tables/tab_epistemic_4d}
-\end{table*}
-
-\subsection{Where a surrogate likelihood still helps}
-\label{sec:edge}
-
-NPE is the better default when the goal is calibration (Table~\ref{tab:sbc4D}); we looked for what a surrogate likelihood offers beyond that.
-\emph{Data sets with $\bar d=0$.} About $30\%$ of data sets have $\bar d=0$, which the NPE of the main comparison, trained on $\bar d>0$ only, cannot answer. A fair comparator is an NPE
-trained on all rows with a zero indicator (NPE-Z). On $\pfourAN$ held-out prior draws with $\bar d=0$, NPE-Z is calibrated (coverage $\pfourADbarZeroNpeZLogPOneCovNineFive$, $\pfourADbarZeroNpeZLogPTwoCovNineFive$,
-$\pfourADbarZeroNpeZTauCovNineFive$, $\pfourADbarZeroNpeZLogDeltaCovNineFive$ for the four parameters) and so is DNN-ABC (hurdle probability; $\pfourADbarZeroDnnAbcLogPOneCovNineFive$,
-$\pfourADbarZeroDnnAbcLogPTwoCovNineFive$, $\pfourADbarZeroDnnAbcTauCovNineFive$, $\pfourADbarZeroDnnAbcLogDeltaCovNineFive$) with equal contraction. The hurdle is therefore not an advantage over a
-zero-aware NPE, only over an NPE that ignores the zeros.
-\emph{Changing the prior without retraining.} Under an informative normal prior, re-running the DNN-ABC chain takes \pfourBPriorChangeMeanDnnAbcRerunS\ seconds and re-training NPE
-\pfourBNpeRetrainTrainS\ seconds, but NPE need not be retrained: importance-reweighting its posterior by the new-to-old prior ratio takes \pfourBPriorChangeMeanNpeReweightS\ seconds and keeps an effective
-sample size of \pfourBPriorChangeMeanNpeEss\ of $20{,}000$ draws ($\pfourBPriorChangeMeanEssFrac$), agreeing with the re-run chain to a Wasserstein distance of at most
-\pfourBPriorChangeWassDnnVsNpeTau\ (for $\tau$) and \pfourBPriorChangeWassDnnVsNpeLogPTwo\ (for $\log_{10}p_2$). Amortized estimators also make it cheap to examine how a posterior depends on the prior across a class of priors \citep{wang2026}. The surrogate's advantage there appears only for priors so narrow that reweighting
-exhausts the sample, which we did not reach. We did not vary $J$: both methods are trained for $J=100$ and would be retrained for another $J$.
-
-\emph{Simulation budget.} The original GPS-ABC design had $1{,}500$ points because each design point comes from a slow simulator, so the regime that matters is a small budget. We trained DNN-ABC and NPE-Z on the same simulator runs, the first $n$ designs of the training pool with their five replicate data sets each ($n=500$ to $8{,}000$), with $\pbudgetSeeds$ training seeds. Each method used exactly $n$ designs: NPE-Z with its own internal validation split, the surrogate training on $90\%$ and using the remaining $10\%$ for early stopping and conformal calibration. DNN-ABC was sampled exactly by importance resampling, so the chain cannot be the cause of any difference. Both were scored on the same $\pbudgetK$ held-out data sets by simulation-based calibration and posterior contraction (Table~\ref{tab:budget}). The exactly sampled surrogate is calibrated at every budget. NPE-Z is slightly below nominal at the smaller budgets, for three of the four parameters at $500$ and $1{,}500$ designs, and the gap closes as the budget grows, except for $\log_{10}\delta$, which stays below nominal at $8{,}000$ designs. The advantage is therefore one of calibration at small budgets, and it is small: one to two percentage points of coverage, not a collapse of NPE. NPE-Z is the sharper of the two for $\log_{10}p_2$ at every budget and, from $3{,}000$ designs, for $\log_{10}\delta$, while the surrogate is the sharper for $\log_{10}\delta$ at the two smallest budgets. Three limits apply. We used one NPE configuration at every budget and did not tune it for small data, which may understate NPE; the surrogate architecture was chosen by the search on the full design set; and the seeds share one test set, so the coverage standard error is about $0.007$ and the seed-to-seed spread understates it. We also compare calibration and contraction and not sampling time.
-
+\noindent\textbf{Computing time.} The main gain is in computation (Table~\ref{tab:time}). The network is trained once in about ten minutes. The surrogate predictions at the importance-resampling candidates then take a few seconds, also only once, and each further data set is analyzed in well under a second. GPS-ABC takes hours per data set, and its cost per iteration rises as the chain runs because the GP is refitted and grows. These timings are indicative, since the two methods are implemented in different languages (MATLAB on two cores and Python on one) and were run on different machines.
+\par}
+{\color{newgreen}
 \begin{table}[t]
 \centering
-\caption{Simulation budget: DNN-ABC (exact importance resampling) against NPE-Z trained on the same simulator runs. Means over $\pbudgetSeeds$ training seeds, scored on $\pbudgetK$ held-out data sets; an asterisk marks a coverage more than two binomial standard errors from $0.95$; contraction is $1-\mathrm{E}[\mathrm{Var}_{\text{post}}]/\mathrm{Var}_{\text{prior}}$.}
-\label{tab:budget}
-\input{tables/tab_budget_4d}
+\caption{\gr{Computing time. Study I: seconds per $100$ MCMC iterations (range over the nine settings). Study II: time per data set}}
+\label{tab:time}
+\small
+\begin{tabular}{llll}
+\toprule
+Study & Method & One-off cost & Running cost \\
+\midrule
+I & Exact ABC-MCMC & none & $14$--$539$\,s \\
+I & GPS-ABC & GP fit & $0.22$--$1.29$\,s \\
+I & DNN-ABC & network training & $0.18$--$0.37$\,s \\
+\midrule
+II & GPS-ABC, $2{,}000$ iterations & within each chain & $8.7$--$11.7$\,h \\
+II & GPS-ABC, $20{,}000$ iterations & within each chain & \gtrCaseTwoHours--\gtrCaseOneHours\,h \\
+II & DNN-ABC & about $10$\,min & $0.07$\,s \\
+\bottomrule
+\end{tabular}
 \end{table}
+\par}
 
-\emph{Richer summaries for NPE.} The weak identification of $\tau$ and $p_1$ is partly a limit of the two features $(\bar d,s)$ rather than of the inference method. We trained NPE on the same
-$\psevenNTrain$ rows twice, once on $(\bar d,s)$ and once on $(\bar d,s)$ plus six extra statistics of the culture counts (fraction of zero cultures, the $50$th, $75$th and $90$th percentiles and the maximum on the log scale, and
-skewness), with $\psevenSeeds$ training seeds and $\psevenNTest$ held-out designs. Both are calibrated. The extra statistics raise the contraction of $\tau$ from $\psevenBaseTauContraction$ to
-$\psevenExtrasTauContraction$, of $\log_{10}p_1$ from $\psevenBaseLogPOneContraction$ to $\psevenExtrasLogPOneContraction$, of $\log_{10}p_2$ from $\psevenBaseLogPTwoContraction$ to
-$\psevenExtrasLogPTwoContraction$ and of $\log_{10}\delta$ from $\psevenBaseLogDeltaContraction$ to $\psevenExtrasLogDeltaContraction$, and the held-out log posterior density of the truth from
-$\psevenBaseHeldoutLogq$ to $\psevenExtrasHeldoutLogq$. A surrogate-likelihood method must model the joint density of every summary it uses, whereas NPE absorbs them without a likelihood; richer summaries are therefore a further
-point in favor of NPE rather than of the surrogate.
+{\color{newgreen}
+% =============================================================================
+\section{Real data analysis}
+\label{sec:real}
+% =============================================================================
+\emph{To be completed: application of DNN-ABC to the fluctuation-experiment data, reporting the same quantities as in the simulation study (posterior summaries, credible intervals, pairwise joint posterior densities and computing time).}
 
-\section{A second zero-inflated benchmark: the stochastic Ricker map}\label{sec:ricker}
-To check that the method is not specific to the Luria--Delbr\"uck model we apply it to a second simulator whose summary statistics are zero-inflated, the stochastic Ricker map with extinction
-of \citet{wood2010}. The population obeys $N_{t+1}=r\,N_t\exp(-N_t+e_t)$ with $e_t\sim\mathcal N(0,\sigma^2)$, falls to zero when it drops below $10^{-6}$, and is observed as
-$y_t\sim\mathrm{Poisson}(\varphi N_t)$ for $T=100$ steps after a 50-step burn-in. The parameters are $(\log r,\sigma,\varphi)$ with a uniform prior on $[2.0,3.8]\times[0.1,0.8]\times[3,20]$.
-A fraction $\rickZeroFraction$ of data sets are extinct and have all-zero counts, so the observed summaries have a point mass at zero in the same way as $\bar d=0$ in Study~II.
-We train the hurdle surrogate on simulated summaries and compare DNN-ABC with synthetic likelihood \citep{wood2010,price2018} and with a zero-aware NPE (NPE-Z), using
-simulation-based calibration on $\rickK$ held-out prior draws (code in the Online Resource).
-
-DNN-ABC attains 95\% coverage of $\rickDnnAllLogRCovNineFive$, $\rickDnnAllSigmaCovNineFive$ and $\rickDnnAllPhiCovNineFive$ for $\log r$, $\sigma$ and $\varphi$, but its rank histograms are
-not uniform (chi-square $p=\rickDnnAllLogRChiTwoP$, $\rickDnnAllSigmaChiTwoP$, $\rickDnnAllPhiChiTwoP$), so we do not claim calibration. Synthetic likelihood undercovers
-($\rickSlAllLogRCovNineFive$, $\rickSlAllSigmaCovNineFive$, $\rickSlAllPhiCovNineFive$) although its ranks are closer to uniform, and takes $\rickSlSecPerDataset$ seconds per data set against
-$\rickDnnSecPerDataset$ for DNN-ABC. NPE-Z is calibrated for all three parameters (coverage $\ricknNpeZAllLogRCovNineFive$, $\ricknNpeZAllSigmaCovNineFive$, $\ricknNpeZAllPhiCovNineFive$; rank
-$p=\ricknNpeZAllLogRChiTwoP$, $\ricknNpeZAllSigmaChiTwoP$, $\ricknNpeZAllPhiChiTwoP$) and contracts more than DNN-ABC (for $\log r$, $\ricknNpeZAllLogRContraction$ against $\rickDnnAllLogRContraction$). As in Study~II,
-the surrogate-likelihood method is faster than the exact-likelihood alternative, but an amortized NPE that sees the zero indicator is the better default when calibration and sharpness are the goal.
-
+% =============================================================================
 \section{Discussion}
 \label{sec:discussion}
 % =============================================================================
+We proposed a likelihood-free framework that combines a neural surrogate of the stochastic simulator with importance resampling of the resulting posterior. The main benefit is computational: after a short one-off training, a data set is analyzed in under a second, whereas GP-based ABC takes hours. This is achieved without losing accuracy for the post-transition mutation rate, although GP-based ABC remains more accurate for the relative growth rate. Separating surrogate learning from posterior computation is what makes this possible, since a cheap surrogate allows millions of candidate values to be weighted directly, with no burn-in, tuning or convergence diagnostics.
 
-The two studies answer the question of Section~\ref{sec:intro} with a condition,
-not a verdict. \emph{A surrogate improves an ABC inference where surrogate error
-is what limits it, and a neural surrogate removes the cost that limits a GP.}
-In Study I surrogate error binds: a heteroscedastic network matches exact ABC-MCMC at a fraction of the cost and has a flat query cost; its intervals are shorter than the GP's, partly because its coverage is slightly lower (Section~\ref{sec:sim1D_coverage}). In Study II it binds more: the response
-surface is zero-inflated, spans four decades and has strongly correlated features, and a
-Gaussian process fit to the original design's $1{,}500$ points sits at $1.45$ times the data's noise
-floor ($2.4$ at $300$ points) while the network sits at $0.93$ times it, and at $0.96$ when trained on the same $1{,}500$ points. The cost is the other half: one
-GPS-ABC chain of $20{,}000$ iterations took $\gtrCaseTwoHours$ and $\gtrCaseOneHours$ hours in the two cases we ran in full (against $10.2$ hours on average for $2{,}000$ iterations, because the cost per iteration rises as the chain runs), because the Gaussian process is refit, and grows,
-whenever an accept/reject decision is uncertain, while a DNN-ABC chain of $35{,}000$ iterations takes about $40$ seconds
-and NPE returns independent draws in four seconds once trained. On the same data sets and against the original authors' own sampler, DNN-ABC and NPE are not distinguishable from GPS-ABC in the accuracy of the posterior median for $p_2$ over twenty data sets at $2{,}000$ iterations (GPS-ABC is more accurate for $\delta$) and give a $95\%$ interval for $p_2$ that is $2.0$ to $3.7$ times shorter there, and $\glcCaseOneLogPTwoLenRatioDnn$ and $\glcCaseTwoLogPTwoLenRatioDnn$ times shorter than the full $20{,}000$-iteration chain on the first data set of each case (Section~\ref{sec:gps}); the shorter intervals are sharper than GPS-ABC's and, for DNN-ABC, too short ($0.885$ simulation-based-calibration coverage for $p_2$).
-The noise-floor measurement is cheap and tells which regime one is in; we recommend making it before any
-surrogate comparison.
+One may ask why the posterior is not learned directly by neural posterior estimation (NPE) \citep{papamakarios2016,greenberg2019}. NPE is a sound alternative, and in our experiments with large training sets it was also well calibrated. With small training sets, which matter when the simulator is slow, the surrogate approach was slightly better calibrated, by one to two percentage points of coverage, although NPE gave narrower intervals for $p_2$ (Online Resource~1). The surrogate also provides an explicit approximation of the likelihood, which can be checked against held-out simulator output and reused under a different prior.
 
-The control of Section~\ref{sec:matched} qualifies how this should be read. A network
-trained on only $1{,}500$ design points, the size of the original design, is as good as one
-trained on $10{,}000$, so the advantage over the GP is not that the network can use more simulation.
-It is the model class: a hurdle distribution with input-dependent variances for a pair of features.
+The study has limitations. It does not yet include real data, which is needed to assess the effect of model misspecification. The data identify $p_2$ well and $\delta$ moderately, but carry little information about $p_1$ and $\tau$; richer summary statistics would be needed for these. Finally, importance resampling from the prior will degenerate in substantially higher dimensions, where a more informative proposal or a gradient-based sampler would be required.
+\par}
 
-The second finding concerns identifiability. The summary statistic identifies
-$p_2$, and $\delta$ loosely, and says almost nothing about $p_1$ or $\tau$: the $95\%$ intervals
-for those two span $94\%$ and $92\%$ of the prior range. An NPE trained directly on simulator draws, with no
-surrogate and no acceptance kernel, and a surrogate substituted into an MCMC kernel agree on this, which is evidence that the
-ceiling belongs to the summary statistic and not to either method. A practical consequence is that a better emulator cannot
-repair a weakly identified parameter; a richer summary than $(\bar d,s)$ is the lever.
-
-The third finding is about calibration. Split-conformal calibration is a strong, distribution-free guarantee and it holds
-for the surrogate's regression problem (coverage $0.943$ and $0.954$ for the two features). It says nothing about the
-coverage of the posterior built on it. Over truths drawn from the prior, NPE is calibrated ($95\%$ intervals cover $0.94$--$0.96$) but
-less sharp on $p_2$ (it removes $0.87$ of the prior variance, against $0.98$ for DNN-ABC), while the surrogate-based
-samplers are sharper and overconfident ($0.885$ for $p_2$, nearly six standard errors below nominal, and $0.90$--$0.93$ for
-the others). At a fixed truth, the two look alike. We therefore recommend simulation-based calibration over prior draws, together with posterior
-contraction, as the routine check for any surrogate-based likelihood-free sampler. The overconfidence comes from the Markov chain rather than from the surrogate (Section~\ref{sec:diagnose}): sampling the same surrogate posterior exactly is calibrated for all four parameters (as are Hamiltonian Monte Carlo and an importance-corrected NPE, and an ensemble of surrogates leaves it unchanged), with contractions
-of $\pissimContractionLogPTwo$ for $\log_{10}p_2$ and $\pissimContractionLogDelta$ for $\log_{10}\delta$, close to NPE's. We also found that the two features are marginally correlated ($0.61$) and that GPS-ABC's treatment of them as independent is wrong
-in that sense; modeling the correlation improves the held-out joint likelihood and the uniformity of the ranks but not the coverage of the chain ($0.896$ for $p_2$), so it is not the cause. Neither the Gaussian predictive density nor surrogate error is
-responsible, since both are present in the exactly sampled posterior that is calibrated.
-
-\noindent\textbf{A decision guide.} Our results give a plain answer to when a surrogate pipeline earns its place. For calibrated inference on a simulator cheap enough to generate a training set, an amortized NPE is the better default: it is calibrated, it answers
-every data set once it sees a zero indicator, it adapts to a new prior by reweighting, and richer summaries raise its contraction (Section~\ref{sec:edge}). A surrogate-likelihood pipeline did not beat it on any criterion we measured except calibration at small simulation budgets, where the exactly sampled surrogate is better calibrated by one to two percentage points (Table~\ref{tab:budget}). Its value is
-relative to the Gaussian-process pipeline it replaces: it matches GPS-ABC's accuracy in about $40$ seconds per data set where a $20{,}000$-iteration GPS-ABC chain took \gtrCaseTwoHours{} to \gtrCaseOneHours{} hours, and with exact sampling in place of the Markov chain it is calibrated. The one setting in this model where
-a surrogate likelihood is preferable to a zero-aware NPE is a small simulation budget, and the margin there is small. The reasons to study the surrogate pipeline are therefore the ones given in the Introduction: it is the existing method whose cost and calibration needed measuring, its separate likelihood is what allowed the chain to be isolated as the source of the overconfidence, and it may still matter for priors narrower than the ones we tried.
-
-\noindent\textbf{When the surrogate is the better choice.} The case for the surrogate pipeline over NPE rests on one measured result and one untested explanation. The measured result is the simulation-budget comparison (Table~\ref{tab:budget}). When the simulator is slow enough that only a few hundred to a few thousand designs are affordable, which is the setting that motivated GPS-ABC, DNN-ABC with exact sampling is calibrated for all four parameters, while NPE trained on the same simulator runs falls slightly below nominal for three of the four at $500$ and $1{,}500$ designs, and for $\log_{10}\delta$ also at $8{,}000$. In that regime the surrogate pipeline is the more trustworthy of the two, and for $\log_{10}\delta$ it is also the sharper. A plausible reason, which we did not test, is that the two methods ask different things of a small training set. The surrogate fits a smooth regression for the mean and variance of two features and places a Gaussian likelihood and the prior on top, so most of the posterior's shape is supplied by that structure and not learned. NPE must learn the whole conditional density of four parameters, including its tails, from the same runs, and with few designs its tails are where it errs. The advantage has limits that the table also shows. It is one to two percentage points of coverage, it disappears for three of the four parameters by $3{,}000$ designs, NPE is the sharper estimator of $\log_{10}p_2$ at every budget, and a tuned NPE might narrow the gap. We therefore state the recommendation conditionally: NPE when a training set of a few thousand designs is affordable, and the exactly sampled surrogate pipeline when it is not.
-
-Two architectural lessons recur. In Study I the dominant factor was not the activation function but the presence of
-BatchNorm \citep{ioffe2015}: its per-minibatch statistics are counter-productive for a smooth regression on a bounded,
-one-sided domain, and removing it improved the fit eleven-fold. In Study II no architectural choice mattered much: nine of
-twelve candidates sit within $10\%$ of the noise floor, residual networks add nothing over plain MLPs, and only the two
-smallest networks ($\le 773$ parameters) are clearly worse. The practical lesson is to let the symmetry of the input choose the
-architecture family \citep{radev2022} and to measure the floor before searching.
-
-\noindent\textbf{Limitations.} This is a simulation study under known ground truth, with no application to real
-fluctuation-experiment data as in \citet{lu2023}; only that can speak to misspecification. Study II has two truth cases with
-$100$ data sets each for the neural methods. GPS-ABC is run at the original $20{,}000$ iterations on one data set per case (\gtrCaseTwoHours{} and \gtrCaseOneHours{} hours each) and, for breadth, on twenty data sets per case truncated at $2{,}000$ iterations (the first $500$ discarded); a full-length chain on every data set was beyond the server time available (about $1{,}200$ and $3{,}200$ chain-hours for twenty data sets). The full-length comparison therefore has no sampling variability to report, the chains' effective sample sizes are in the hundreds (tens for $\tau$), and the truncated analysis changed the $\log_{10}p_2$ interval length by at most $\gtrCaseOneLogPTwoLengthRatio$-fold on the one data set where the two can be compared (Section~\ref{sec:gps}). The comparison with the neural methods is therefore indicative, and what it establishes firmly is its cost. The fast simulator is that of the original
-paper; its $p$ is not the per-division probability of the exact simulator (Section~\ref{sec:groundtruth3D}), which does not affect any comparison here but
-matters for interpreting the estimates. Our data generator is tested against the original authors' released training data at their
-design points, not against their observed data sets, which are not public. Study I uses $\soneR$ replicates, as
-\citeauthor{lu2023} do, and we report Monte Carlo standard errors throughout so that unresolved differences are not
-over-interpreted. The prior is bounded to the original study's box. NPE is trained on data sets with $\bar d>0$ and so does not
-answer for data with no mutants at all. The network's own parameters are treated as known in the main comparison; a bootstrap ensemble of $\pensMembers$ networks leaves the calibration unchanged (Section~\ref{sec:errors}), but it samples only part of the epistemic uncertainty and could matter with a much smaller design. Finally, the diagnosis that the Markov chain, not the surrogate, is overconfident is established for DNN-ABC; we did not repeat it for GPS-ABC's own sampler.
-
-% =============================================================================
-\section{Reproducibility}
-\label{sec:repro}
-% =============================================================================
-
-\noindent\textbf{Code and data.} All code, data, trained weights and the exact configuration for every table and figure are in
-the public repository \url{https://github.com/sletch1/DNN-ABC-mutation-rates}. The one-dimensional and two-stage training
-sets are committed as plain-text CSV files with self-documenting headers; the two-stage set is regenerated in about a minute by
-\texttt{4D/datagen/gen\_training.py}, and its observed data sets by \texttt{4D/datagen/gen\_observed.py}. Every random stream is
-seeded, and the output of the data generator does not depend on the number of cores. The original authors' released MATLAB code
-is not redistributed here and must be obtained from them (place it in \texttt{Original\_Paper\_Code/}); our wrapper scripts are in \texttt{4D/gps\_abc/}, the two changes we make to their code (one replaced function and a checkpointing copy of their sampler) are described in the supplement (Section~S3), and the places where the published paper and the released code
-disagree, with the side we took, are listed in \texttt{paper\_code\_discrepancy.md}.
-
-\noindent\textbf{Environment.} All code is Python (\texttt{numpy}, \texttt{pandas}, \texttt{scipy}, \texttt{matplotlib},
-\texttt{scikit-learn} for the GP baseline, \texttt{torch} for the surrogates, \texttt{sbi} for NPE and \texttt{bayesflow} for two of the seven NPE candidates; minimum versions in
-\texttt{requirements.txt}, and BayesFlow needs Python 3.12 or 3.13) except the GPS-ABC baseline, which is the authors' MATLAB (R2022b with the Statistics and Parallel
-Computing toolboxes). No GPU is required. The heavy steps were run on multi-core servers. In our runs the architecture search took $44$ minutes on $16$ cores, NPE training $5.6$ hours, one DNN-ABC chain about $40$ seconds of processor time and each $20{,}000$-iteration GPS-ABC chain \gtrCaseTwoHours{} to \gtrCaseOneHours{} hours.
-
-\noindent\textbf{Running it.} After \texttt{pip install -r requirements.txt}, the command \texttt{make paper} in the repository root runs every experiment of Studies~I and II and of the Ricker benchmark, skipping steps whose output already exists so that an interrupted run resumes, and then regenerates every number, table and figure and compiles the manuscript and its Online Resource; \texttt{make paper SMOKE=1} runs the same pipeline at toy size, in minutes, to test it. A complete run from empty result folders takes days on a multi-core machine. The steps can also be run one by one. Study I has a single entry point, \texttt{1D/run\_all.py}. Study II is a short sequence of
-scripts documented in \texttt{4D/HOW\_TO\_RUN.md}: data generation, the architecture search and final fit (\texttt{model/arch\_search.py}, \texttt{model/select\_and\_report.py}), DNN-ABC,
-NPE and calibration (\texttt{server/run\_study2.sh}), the matched-budget and correlated-feature variants
-(\texttt{server/run\_matched.sh}, \texttt{server/run\_corr.sh}), GPS-ABC (\texttt{server/run\_gps\_4d.sh}, which needs MATLAB and is not part of \texttt{make paper}) and the analysis
-(\texttt{analysis/study2\_analysis.py}, which writes every table and figure that the manuscript includes).
-All Study II tables are generated as \LaTeX{} fragments by \texttt{analysis/make\_tables\_tex.py}, so no number in them is copied by hand; numbers in the running text come either from generated macros (\texttt{tables/revision\_numbers.tex}) or were typed and then checked against the result files.
-
-\noindent\textbf{Scripts for the diagnostics.} The synthetic-likelihood reference posterior of Section~\ref{sec:oracle} is \texttt{4D/inference/p2\_oracle.py}, and the three checks that locate the overconfidence (Section~\ref{sec:diagnose}) are in \texttt{4D/inference/p3\_overconfidence.py}. The alternative samplers are \texttt{p9\_hmc\_check.py} (Hamiltonian Monte Carlo), \texttt{p10\_npe\_is.py} (importance-corrected NPE, which needs \texttt{sbi}) and the surrogate ensemble \texttt{model/train\_ensemble.py} with \texttt{p11\_ensemble\_is.py}; \texttt{analysis/make\_repair\_tables.py} writes their tables and the full-length GPS-ABC table.
-
-\noindent\textbf{Validation scripts.} \texttt{4D/tests/validate\_vs\_published.py} tests the data generator against the original
-authors' released training data (it needs those files, which are not redistributed);
-\texttt{4D/tests/test\_sim.py} checks the simulators against each other and the design for completeness.
-
-% =============================================================================
-\section{Conclusion}
-\label{sec:conclusion}
-% =============================================================================
-
-A heteroscedastic neural surrogate, whose regression intervals are calibrated by split-conformal prediction (a guarantee about the regression, not about the posterior) and which is substituted for the Gaussian process inside
-\citeauthor{lu2023}'s ABC-MCMC sampler, matches the exact sampler's accuracy at a $\soneSpeedupMin$ to $\soneSpeedupMax$-fold speedup in the one-dimensional benchmark, with slightly lower coverage than GPS-ABC and exact ABC-MCMC. In the four-parameter two-stage model, which is the main study and is run in the
-original study's own regime, the surrogate has to represent a response that is exactly zero for $30\%$ of data sets, spans four
-decades and has two strongly correlated features; a zero-aware network does this at the data's noise floor where a Gaussian
-process fit to the original design's $1{,}500$ points is $1.45$ times above it, and it needs no more than those $1{,}500$ design points to do so. Against the original authors' own sampler, run on the same data sets, it matches GPS-ABC's accuracy for $p_2$ (GPS-ABC is more accurate for $\delta$), with $95\%$ intervals for $p_2$ that are $2.6$ to $3.7$ times shorter over twenty data sets at $2{,}000$ iterations and $\glcCaseTwoLogPTwoLenRatioDnn$ to $\glcCaseOneLogPTwoLenRatioDnn$ times shorter against the full $20{,}000$-iteration chain on one data set per case, in about $40$ seconds per data set where a $20{,}000$-iteration GPS-ABC chain took \gtrCaseTwoHours{} to \gtrCaseOneHours{} hours; the shorter intervals are overconfident ($0.885$ simulation-based-calibration coverage for $p_2$).
-An amortized NPE trained on the same simulations agrees with it on what the data identify: $p_2$ well, $\delta$ loosely, and $p_1$ and $\tau$ barely from the pair $(\bar d,s)$, and six extra statistics of the culture counts raise the contraction of $\tau$ from \psevenBaseTauContraction{} to \psevenExtrasTauContraction{}. NPE is the better calibrated of the two approaches over truths drawn from the prior. The surrogate-based
-Markov-chain samplers are sharper than nominal ($0.885$ coverage for $p_2$), and we trace this to the chain: sampling the same surrogate posterior exactly is calibrated for all four parameters, as are Hamiltonian Monte Carlo (with many divergent transitions) and an importance-corrected NPE, and an ensemble of surrogates leaves the calibration unchanged. In our experiments a zero-aware NPE does everything the surrogate pipeline does, so the surrogate's role is as a fast, repairable replacement for GPS-ABC, not a rival to NPE.
-
-Two limits of the present evidence should be stated. The GPS-ABC comparison rests on the original $20{,}000$ iterations for one data set per case and on twenty data sets per case truncated at $2{,}000$, so it is indicative and what it establishes firmly is cost. We also run a single model family on simulated data, with no application to real fluctuation-experiment data, and the diagnosis of the overconfidence is established for DNN-ABC and not repeated for GPS-ABC's own sampler.
-
-The general lessons are three. Measure the noise floor before comparing architectures or surrogates, because it predicts whether
-a comparison can report anything. Do not read a surrogate's regression calibration as the calibration of the posterior built on it;
-check the latter with simulation-based calibration over prior draws and posterior contraction, because fixed-truth coverage
-saturates at one for weakly identified parameters. Sample a surrogate posterior exactly when the dimension allows, because the Markov chain can be the source of overconfidence. And do not expect a better emulator to repair a parameter the data do not identify. These
-conclusions should apply beyond this model to ABC procedures built on a regression surrogate for an expensive simulator.
-
-% =============================================================================
 \backmatter
 
 \section*{Supplementary information}
-Online Resource 1 (ESM\_1.pdf) gives the full architecture, activation and capacity search for Study I; for Study II the full architecture search, the settings of the GPS-ABC runs, the comparison of our data generator with the training sets released by the original authors, and the calibration rank histograms.
+\gr{Online Resource 1 (ESM\_1.pdf) gives architecture details and the architecture searches, the simulation settings and GPS-ABC runs, additional results for both studies, the comparison with neural posterior estimation at different training sizes, the check of the data generator, and the instructions for reproducing the results.}
 
 \section*{Statements and Declarations}
 
@@ -1423,7 +598,7 @@ All code used to produce the results in this paper (surrogate training,
 ABC-MCMC sampling, Monte Carlo standard error computation, and figure/table
 generation) is available in the same repository as above,
 \url{https://github.com/sletch1/DNN-ABC-mutation-rates}. The command \texttt{make paper} reruns every
-experiment and rebuilds all numbers, tables and figures (Section~\ref{sec:repro}). The version of the repository used for this paper is archived on Zenodo \citep{letchumanan2026code}, \url{https://doi.org/10.5281/zenodo.24388275}.
+experiment and rebuilds all numbers, tables and figures \gr{(Online Resource~1)}. The version of the repository used for this paper is archived on Zenodo \citep{letchumanan2026code}, \url{https://doi.org/10.5281/zenodo.24388275}.
 
 \bmhead{Competing interests}
 The authors have no relevant financial or non-financial interests to disclose.
@@ -1432,10 +607,9 @@ The authors have no relevant financial or non-financial interests to disclose.
 The authors received no specific funding for this work.
 
 \bmhead{Author contributions}
-S.L.: conceptualization, methodology, software, formal analysis, investigation, visualization, writing (original draft, review and editing). S.L. wrote the code and the text with the assistance of a generative-AI tool (Section~\ref{sec:ademp}), and reviewed all code, results and text. H.Z. and X.W.: supervision, methodology, writing (review and editing). They met with S.L. weekly throughout the work to review progress, discuss concerns and guide the direction of the study, and they critically reviewed the manuscript. All authors read and approved the final manuscript.
+S.L.: conceptualization, methodology, software, formal analysis, investigation, visualization, writing (original draft, review and editing). S.L. wrote the code and the text with the assistance of a generative-AI tool, and reviewed all code, results and text. H.Z. and X.W.: supervision, methodology, writing (review and editing). They met with S.L. weekly throughout the work to review progress, discuss concerns and guide the direction of the study, and they critically reviewed the manuscript. All authors read and approved the final manuscript.
 
 % =============================================================================
 \bibliography{manuscript}
 
 \end{document}
-
