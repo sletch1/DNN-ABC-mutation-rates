@@ -2,7 +2,7 @@
 
 Parameters `(log10 p1, log10 p2, τ, log10 δ)`: the original paper's Simulation Study 2. Settings follow the original
 paper (`t_p = 20`, `J = 100`, `p ∈ [1e-11, 1e-7]`, `τ ∈ [0.1, 19.9]`, `δ ∈ [0.5, 2]`); where paper and released code
-differ we follow the paper (`../paper_code_discrepancy.md`).
+differ we follow the paper.
 
 From the repository root, `make study2` runs this whole pipeline (and `make paper` the entire paper); see [`HOW_TO_RUN.md`](HOW_TO_RUN.md) for the individual commands.
 

@@ -234,18 +234,18 @@ check:
 
 # Journal submission folder (Statistics and Computing: LaTeX source with style files and figures, a compiled PDF, figures named FigN, the
 # supplement as Online Resource 1). Rebuilt from the current files and compiled inside the folder to prove it is self-contained.
+PLAIN = \\renewcommand{\\gr}[1]{\#1}\\providecommand{\\rev}{}\\renewcommand{\\rev}[1]{\#1}\\providecommand{\\wu}{}\\renewcommand{\\wu}[1]{\#1}\\definecolor{newgreen}{rgb}{0,0,0}
 package: numbers tables
 	rm -rf submission_package && mkdir -p submission_package/tables
 	cp sn-jnl.cls sn-basic.bst manuscript.bib submission_package/
 	cp tables/*.tex submission_package/tables/
-	cp 1D/results/figures/surrogate_fit.pdf submission_package/Fig1.pdf
-	cp 1D/results/figures/fig_uncertainty.pdf submission_package/Fig2.pdf
-	cp 1D/results/figures/fig_posterior.pdf submission_package/Fig3.pdf
-	cp 4D/figures/fig_recovery_4d.pdf submission_package/Fig4.pdf
-	cp 4D/figures/fig_sbc_4d.pdf submission_package/FigS1.pdf
-	sed -e 's#1D/results/figures/surrogate_fit.pdf#Fig1.pdf#' -e 's#1D/results/figures/fig_uncertainty.pdf#Fig2.pdf#' \
-	    -e 's#1D/results/figures/fig_posterior.pdf#Fig3.pdf#' -e 's#4D/figures/fig_recovery_4d.pdf#Fig4.pdf#' manuscript.tex > submission_package/manuscript.tex
-	sed -e 's#4D/figures/fig_sbc_4d.pdf#FigS1.pdf#' manuscript-supplementary.tex > submission_package/manuscript-supplementary.tex
+	cp 4D/figures/fig_pairs_4d.pdf submission_package/Fig1.pdf
+	cp 1D/results/figures/surrogate_fit.pdf submission_package/FigS1.pdf
+	cp 1D/results/figures/fig_uncertainty.pdf submission_package/FigS2.pdf
+	cp 1D/results/figures/fig_posterior.pdf submission_package/FigS3.pdf
+	sed -e 's#4D/figures/fig_pairs_4d.pdf#Fig1.pdf#' -e 's|^\\begin{document}|$(PLAIN)\\begin{document}|' manuscript.tex > submission_package/manuscript.tex
+	sed -e 's#1D/results/figures/surrogate_fit.pdf#FigS1.pdf#' -e 's#1D/results/figures/fig_uncertainty.pdf#FigS2.pdf#' \
+	    -e 's#1D/results/figures/fig_posterior.pdf#FigS3.pdf#' -e 's|^\\begin{document}|$(PLAIN)\\begin{document}|' manuscript-supplementary.tex > submission_package/manuscript-supplementary.tex
 	cd submission_package && latexmk -pdf -interaction=nonstopmode manuscript.tex && latexmk -pdf -interaction=nonstopmode manuscript-supplementary.tex
 	cp submission_package/manuscript-supplementary.pdf submission_package/ESM_1.pdf
 	cd submission_package && rm -f *.aux *.blg *.log *.out *.fls *.fdb_latexmk   # keeps manuscript.bbl, which the journal's system compiles from

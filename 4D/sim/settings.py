@@ -1,5 +1,5 @@
 """Settings follow the PAPER (Lu, Zhu, Wu 2023, JTB 565:111467) wherever paper and code
-disagree (rule set by the user; see ../paper_code_discrepancy.md). Everything the paper does not
+disagree (rule set by the user). Everything the paper does not
 state comes from simulation2_server.m / simulation1_server.m."""
 import numpy as np
 from scipy.optimize import brentq
